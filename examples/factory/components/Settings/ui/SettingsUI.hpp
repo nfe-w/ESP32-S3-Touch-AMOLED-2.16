@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app_fonts.h"
 #include "lvgl.h"
 
 namespace esp_brookesia::apps::settings_ui {
@@ -78,7 +79,7 @@ inline lv_obj_t *create_header(
     lv_label_set_text(title_label, title);
     lv_label_set_long_mode(title_label, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_width(title_label, title_width);
-    lv_obj_set_style_text_font(title_label, &lv_font_montserrat_30, LV_PART_MAIN);
+    lv_obj_set_style_text_font(title_label, app_font_text_20(), LV_PART_MAIN);
     lv_obj_set_style_text_color(title_label, lv_color_hex(COLOR_PRIMARY_TEXT), LV_PART_MAIN);
     lv_obj_align(title_label, LV_ALIGN_LEFT_MID, title_x, 0);
 
@@ -109,7 +110,7 @@ inline Confirmation create_confirmation(lv_obj_t *parent, const char *title, con
     const lv_coord_t width = lv_obj_get_content_width(dialog.root) - 2 * PAGE_HORIZONTAL_MARGIN;
     lv_obj_t *notice = lv_label_create(dialog.root);
     lv_obj_set_width(notice, width);
-    lv_obj_set_style_text_font(notice, &lv_font_montserrat_22, LV_PART_MAIN);
+    lv_obj_set_style_text_font(notice, app_font_text_20(), LV_PART_MAIN);
     lv_obj_set_style_text_color(notice, lv_color_hex(COLOR_PRIMARY_TEXT), LV_PART_MAIN);
     lv_obj_set_style_text_line_space(notice, 4, LV_PART_MAIN);
     lv_label_set_text(notice, body);
@@ -117,7 +118,7 @@ inline Confirmation create_confirmation(lv_obj_t *parent, const char *title, con
 
     dialog.feedback = lv_label_create(dialog.root);
     lv_obj_set_width(dialog.feedback, width);
-    lv_obj_set_style_text_font(dialog.feedback, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_set_style_text_font(dialog.feedback, app_font_text_20(), LV_PART_MAIN);
     lv_obj_set_style_text_color(dialog.feedback, lv_color_hex(COLOR_ACCENT), LV_PART_MAIN);
     lv_obj_align(dialog.feedback, LV_ALIGN_BOTTOM_MID, 0, -(CONTENT_BOTTOM_MARGIN + button_height + 16));
 
@@ -130,14 +131,14 @@ inline Confirmation create_confirmation(lv_obj_t *parent, const char *title, con
         lv_obj_align(button, confirm ? LV_ALIGN_BOTTOM_RIGHT : LV_ALIGN_BOTTOM_LEFT,
                      confirm ? -PAGE_HORIZONTAL_MARGIN : PAGE_HORIZONTAL_MARGIN, -CONTENT_BOTTOM_MARGIN);
         lv_obj_t *caption = lv_label_create(button);
-        lv_obj_set_style_text_font(caption, &lv_font_montserrat_22, LV_PART_MAIN);
+        lv_obj_set_style_text_font(caption, app_font_text_20(), LV_PART_MAIN);
         lv_obj_set_style_text_color(caption, lv_color_hex(confirm ? COLOR_ACCENT : COLOR_PRIMARY_TEXT), LV_PART_MAIN);
         lv_label_set_text(caption, text);
         lv_obj_center(caption);
         lv_obj_add_event_cb(button, callback, LV_EVENT_CLICKED, context);
         return button;
     };
-    dialog.cancel = add_button("Cancel", false);
+    dialog.cancel = add_button("取消", false);
     dialog.confirm = add_button(action, true);
     return dialog;
 }
@@ -177,12 +178,12 @@ inline lv_obj_t *add_home_card(lv_obj_t *page, int index, const void *icon,
 
     lv_obj_t *name = lv_label_create(card);
     lv_label_set_text(name, title);
-    lv_obj_set_style_text_font(name, &lv_font_montserrat_24, LV_PART_MAIN);
+    lv_obj_set_style_text_font(name, app_font_text_20(), LV_PART_MAIN);
     lv_obj_align(name, LV_ALIGN_LEFT_MID, 60, -17);
 
     lv_obj_t *detail = lv_label_create(card);
     lv_obj_set_width(detail, width - 32);
-    lv_obj_set_style_text_font(detail, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_set_style_text_font(detail, app_font_text_20(), LV_PART_MAIN);
     lv_obj_set_style_text_color(detail, lv_color_hex(COLOR_SECONDARY_TEXT), LV_PART_MAIN);
     lv_label_set_long_mode(detail, LV_LABEL_LONG_MODE_DOTS);
     lv_label_set_text(detail, summary);
@@ -226,11 +227,11 @@ inline void init_list_styles(
     lv_style_set_radius(&row, 14);
     lv_style_set_bg_color(&row, lv_color_hex(COLOR_SURFACE));
     lv_style_set_bg_opa(&row, LV_OPA_COVER);
-    lv_style_set_text_font(&row, &lv_font_montserrat_22);
+    lv_style_set_text_font(&row, app_font_text_20());
     lv_style_set_text_color(&row, lv_color_hex(COLOR_PRIMARY_TEXT));
 
     lv_style_init(&section);
-    lv_style_set_text_font(&section, &lv_font_montserrat_20);
+    lv_style_set_text_font(&section, app_font_text_20());
     lv_style_set_text_color(&section, lv_color_hex(COLOR_SECONDARY_TEXT));
     lv_style_set_bg_color(&section, lv_color_hex(COLOR_BACKGROUND));
     lv_style_set_bg_opa(&section, LV_OPA_TRANSP);
@@ -295,7 +296,7 @@ inline lv_obj_t *add_info_row(
     lv_label_set_text(name_label, name);
     lv_label_set_long_mode(name_label, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_flex_grow(name_label, 1);
-    lv_obj_set_style_text_font(name_label, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_set_style_text_font(name_label, app_font_text_20(), LV_PART_MAIN);
     lv_obj_set_style_text_color(name_label, lv_color_hex(COLOR_PRIMARY_TEXT), LV_PART_MAIN);
 
     lv_obj_t *value_label = lv_label_create(row);
@@ -303,7 +304,7 @@ inline lv_obj_t *add_info_row(
     lv_label_set_long_mode(value_label, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_width(value_label, lv_pct(52));
     lv_obj_set_style_text_align(value_label, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
-    lv_obj_set_style_text_font(value_label, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_set_style_text_font(value_label, app_font_text_20(), LV_PART_MAIN);
     lv_obj_set_style_text_color(value_label, lv_color_hex(COLOR_SECONDARY_TEXT), LV_PART_MAIN);
     return row;
 }

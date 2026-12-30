@@ -3,6 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
+#include "app_fonts.h"
 #include <cstdio>
 #include <cstring>
 #include "lvgl.h"
@@ -14,7 +15,7 @@
 #include "esp_lib_utils.h"
 #include "Pomodoro.hpp"
 
-#define APP_NAME "Pomodoro"
+#define APP_NAME "番茄钟"
 
 LV_IMG_DECLARE(img_app_pomodoro);
 LV_FONT_DECLARE(timer_digits);
@@ -28,7 +29,7 @@ static constexpr uint32_t TRACK_COLOR = 0x22232D;
 static constexpr uint32_t UNPICKED_COLOR = 0x9299AC;
 static constexpr int TIME_Y = -46;
 static constexpr uint32_t PHASE_COLORS[POMO_PHASE_MAX] = {0xFF6B57, 0x3CC48E, 0x4F8BFF};
-static constexpr const char *PHASE_CHIPS[POMO_PHASE_MAX] = {"Focus", "Short", "Long"};
+static constexpr const char *PHASE_CHIPS[POMO_PHASE_MAX] = {"专注", "短休", "长休"};
 
 enum Control : uintptr_t {
     CONTROL_RESET = 1,
@@ -119,7 +120,7 @@ bool Pomodoro::run(void)
         lv_obj_add_event_cb(chip, chip_event_cb, LV_EVENT_CLICKED, this);
         lv_obj_t *label = lv_label_create(chip);
         lv_label_set_text(label, PHASE_CHIPS[i]);
-        lv_obj_set_style_text_font(label, &lv_font_montserrat_18, LV_PART_MAIN);
+        lv_obj_set_style_text_font(label, app_font_text_20(), LV_PART_MAIN);
         lv_obj_center(label);
         _chips[i] = chip;
     }
@@ -161,7 +162,7 @@ bool Pomodoro::run(void)
     lv_obj_set_width(_hint_label, 424);
     lv_label_set_long_mode(_hint_label, LV_LABEL_LONG_MODE_WRAP);
     lv_obj_set_style_text_align(_hint_label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-    lv_obj_set_style_text_font(_hint_label, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_set_style_text_font(_hint_label, app_font_text_20(), LV_PART_MAIN);
     lv_obj_set_style_text_color(_hint_label, lv_color_hex(0xA0A3B1), LV_PART_MAIN);
     lv_obj_align(_hint_label, LV_ALIGN_CENTER, 0, 62);
 
@@ -263,13 +264,13 @@ void Pomodoro::refresh(void)
     }
     const char *hint;
     if (_banner_active) {
-        hint = (state.finished == POMO_FOCUS) ? "Focus done. Time for a break." : "Break over. Ready to focus?";
+        hint = (state.finished == POMO_FOCUS) ? "专注结束，休息一下吧" : "休息结束，准备好了吗？";
     } else if (state.running) {
-        hint = (state.phase == POMO_FOCUS) ? "Stay focused" : "Take a break";
+        hint = (state.phase == POMO_FOCUS) ? "保持专注" : "休息一下";
     } else if (state.remaining_ms < state.total_ms) {
-        hint = "Paused";
+        hint = "已暂停";
     } else {
-        hint = _edit_seconds ? "Tap - or + to set seconds" : "Tap - or + to set minutes";
+        hint = _edit_seconds ? "点按 - 或 + 调整秒数" : "点按 - 或 + 调整分钟";
     }
     if (strcmp(lv_label_get_text(_hint_label), hint) != 0) {
         lv_label_set_text(_hint_label, hint);

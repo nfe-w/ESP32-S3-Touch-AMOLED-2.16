@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 #pragma once
 
+#include "app_fonts.h"
 #include "systems/phone/stylesheets/480_480/dark/stylesheet.hpp"
 
 namespace factory {
 
-constexpr auto square_theme()
+inline auto square_theme()
 {
     using namespace esp_brookesia::gui;
     auto theme = ESP_BROOKESIA_PHONE_480_480_DARK_STYLESHEET();
@@ -26,7 +27,11 @@ constexpr auto square_theme()
     launcher.icon.main.layout_row_pad = 6;
     launcher.icon.image.default_size = StyleSize::SQUARE(84);
     launcher.icon.image.press_size = StyleSize::SQUARE(80);
-    launcher.icon.label.text_font = StyleFont::SIZE(18);
+    const auto *font = app_font_text_20();
+    auto label_font = StyleFont::CUSTOM_SIZE(20, font);
+    label_font.height = lv_font_get_line_height(font);
+    launcher.icon.label.text_font = label_font;
+    theme.display.recents_screen.data.snapshot_table.snapshot.title.text_font = label_font;
     // A single page needs no pagination dots.
     launcher.indicator.main_size = StyleSize::RECT_W_PERCENT(100, 20);
     launcher.indicator.spot_active_background_color = StyleColor::COLOR_WITH_OPACITY(0, LV_OPA_TRANSP);

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include "app_fonts.h"
 #include "ButtonTest.hpp"
 
 
@@ -22,7 +23,7 @@ namespace esp_brookesia::apps {
 
 namespace {
 
-constexpr char APP_NAME[] = "Buttons";
+constexpr char APP_NAME[] = "按键测试";
 constexpr uint32_t COLOR_CARD = 0x171D26;
 constexpr uint32_t COLOR_TEXT = 0xF4F7FF;
 constexpr uint32_t COLOR_MUTED = 0xAAB8D1;
@@ -95,11 +96,11 @@ bool ButtonTest::run()
     lv_obj_set_style_bg_color(screen, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, 0);
 
-    auto *title = label(screen, APP_NAME, &lv_font_montserrat_28, COLOR_TEXT);
+    auto *title = label(screen, APP_NAME, app_font_text_20(), COLOR_TEXT);
     lv_obj_align(title, LV_ALIGN_TOP_LEFT, MARGIN, 20);
-    _summary = label(screen, "", &lv_font_montserrat_18, COLOR_MUTED);
+    _summary = label(screen, "", app_font_text_20(), COLOR_MUTED);
     lv_obj_align(_summary, LV_ALIGN_TOP_RIGHT, -MARGIN, 27);
-    auto *hint = label(screen, "Press and release each button once.", &lv_font_montserrat_18, COLOR_MUTED);
+    auto *hint = label(screen, "请依次按下并松开每个按键", app_font_text_20(), COLOR_MUTED);
     lv_obj_align(hint, LV_ALIGN_TOP_LEFT, MARGIN, 60);
 
     const int rows = static_cast<int>(_buttons.size());
@@ -118,8 +119,8 @@ bool ButtonTest::run()
     }
     updateCount();
 
-    auto *warning = label(screen, "Press PWR briefly.\nHolding it can turn the board off.",
-                          &lv_font_montserrat_16, COLOR_WARNING);
+    auto *warning = label(screen, "请短按 PWR 键\n长按可能关机",
+                          app_font_text_20(), COLOR_WARNING);
     lv_obj_set_style_text_align(warning, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(warning, LV_ALIGN_BOTTOM_MID, 0, -28);
 
@@ -187,10 +188,10 @@ void ButtonTest::createRow(lv_obj_t *screen, Button &button, int width, int top,
 
     auto *name = label(card, button.name, &lv_font_montserrat_22, COLOR_TEXT);
     lv_obj_align(name, LV_ALIGN_LEFT_MID, 16, -12);
-    button.raw = label(card, "", &lv_font_montserrat_14, COLOR_MUTED);
+    button.raw = label(card, "", app_font_text_20(), COLOR_MUTED);
     lv_obj_align(button.raw, LV_ALIGN_LEFT_MID, 16, 14);
 
-    button.state = label(card, "", &lv_font_montserrat_16, COLOR_TEXT);
+    button.state = label(card, "", app_font_text_20(), COLOR_TEXT);
     lv_obj_set_width(button.state, 110);
     lv_obj_set_style_text_align(button.state, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_pad_ver(button.state, 9, 0);
@@ -198,7 +199,7 @@ void ButtonTest::createRow(lv_obj_t *screen, Button &button, int width, int top,
     lv_obj_set_style_bg_opa(button.state, LV_OPA_COVER, 0);
     lv_obj_align(button.state, LV_ALIGN_CENTER, 10, 0);
 
-    button.result = label(card, "", &lv_font_montserrat_18, COLOR_MUTED);
+    button.result = label(card, "", app_font_text_20(), COLOR_MUTED);
     lv_obj_align(button.result, LV_ALIGN_RIGHT_MID, -16, 0);
     updateRow(button);
 }
@@ -243,14 +244,14 @@ void ButtonTest::updateRow(Button &button)
 {
     const bool pressed = button.level == static_cast<int>(button.active_high);
     const bool passed = button.phase == Phase::PASSED;
-    const char *level = button.level < 0 ? "--" : (button.level ? "High" : "Low");
+    const char *level = button.level < 0 ? "--" : (button.level ? "高" : "低");
     lv_label_set_text_fmt(button.raw, "GPIO%d  %s", static_cast<int>(button.pin), level);
-    const char *state = !button.available ? "Error" : button.level < 0 ? "Checking" :
-                        pressed ? "Pressed" : "Released";
+    const char *state = !button.available ? "错误" : button.level < 0 ? "检测中" :
+                        pressed ? "按下" : "松开";
     lv_label_set_text(button.state, state);
     const uint32_t color = !button.available ? COLOR_ERROR : pressed ? COLOR_PRESSED : COLOR_RELEASED;
     lv_obj_set_style_bg_color(button.state, lv_color_hex(color), 0);
-    lv_label_set_text(button.result, !button.available ? "Failed" : passed ? "Passed" : "Waiting");
+    lv_label_set_text(button.result, !button.available ? "失败" : passed ? "通过" : "等待");
     lv_obj_set_style_text_color(button.result, lv_color_hex(passed ? COLOR_PASS : COLOR_MUTED), 0);
 }
 
@@ -261,7 +262,7 @@ void ButtonTest::updateCount()
         passed += button.phase == Phase::PASSED;
     }
     const int total = static_cast<int>(_buttons.size());
-    lv_label_set_text_fmt(_summary, "%d / %d passed", passed, total);
+    lv_label_set_text_fmt(_summary, "已通过 %d / %d", passed, total);
     lv_obj_set_style_text_color(_summary, lv_color_hex(passed == total ? COLOR_PASS : COLOR_MUTED), 0);
 }
 

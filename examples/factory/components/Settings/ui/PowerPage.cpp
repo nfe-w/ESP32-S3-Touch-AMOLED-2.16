@@ -34,28 +34,28 @@ lv_obj_t *getValueLabel(lv_obj_t *row)
 const char *chargeStateText(const brookesia::system_status::Snapshot &snapshot)
 {
     if (!snapshot.battery_present) {
-        return "No battery";
+        return "无电池";
     }
 
     switch (snapshot.battery_power_state) {
     case brookesia::system_status::BatteryPowerState::CHARGING:
         switch (snapshot.charger_status) {
         case 1:
-            return "Pre-charging";
+            return "预充电";
         case 2:
-            return "Charging (CC)";
+            return "恒流充电";
         case 3:
-            return "Charging (CV)";
+            return "恒压充电";
         default:
-            return "Charging";
+            return "充电中";
         }
     case brookesia::system_status::BatteryPowerState::DISCHARGING:
-        return "Discharging";
+        return "放电中";
     case brookesia::system_status::BatteryPowerState::STANDBY:
-        return snapshot.charger_status == 4 ? "Charged" : "Standby";
+        return snapshot.charger_status == 4 ? "已充满" : "待机";
     case brookesia::system_status::BatteryPowerState::UNKNOWN:
     default:
-        return snapshot.charger_status == 4 ? "Charged" : "Unknown";
+        return snapshot.charger_status == 4 ? "已充满" : "未知";
     }
 }
 
@@ -72,7 +72,7 @@ PowerPage *PowerPage::requestInstance(bool use_status_bar, bool use_navigation_b
 }
 
 PowerPage::PowerPage(bool use_status_bar, bool use_navigation_bar)
-    : App("Power", nullptr, true, use_status_bar, use_navigation_bar)
+    : App("电源", nullptr, true, use_status_bar, use_navigation_bar)
 {
 }
 
@@ -89,7 +89,7 @@ bool PowerPage::run()
     lv_obj_clean(lv_screen_active());
 
     page_root = settings_ui::create_page(lv_screen_active());
-    settings_ui::create_header(page_root, "Power & Network", [](lv_event_t *event) {
+    settings_ui::create_header(page_root, "电源与网络", [](lv_event_t *event) {
         (void)event;
         lv_async_call([](void *param) {
             (void)param;
@@ -101,23 +101,23 @@ bool PowerPage::run()
     list = settings_ui::create_content_list(page_root);
     lv_obj_add_style(list, &style_list, LV_PART_MAIN);
 
-    settings_ui::add_section(list, "Battery", style_section);
+    settings_ui::add_section(list, "电池", style_section);
     percent_value = getValueLabel(
-        settings_ui::add_info_row(list, &battery, "Level", "--", style_row)
+        settings_ui::add_info_row(list, &battery, "电量", "--", style_row)
     );
     charge_value = getValueLabel(
-        settings_ui::add_info_row(list, nullptr, "State", "Measuring...", style_row)
+        settings_ui::add_info_row(list, nullptr, "状态", "检测中...", style_row)
     );
     present_value = getValueLabel(
-        settings_ui::add_info_row(list, nullptr, "Present", "Unknown", style_row)
+        settings_ui::add_info_row(list, nullptr, "已接入", "未知", style_row)
     );
 
-    settings_ui::add_section(list, "Network", style_section);
+    settings_ui::add_section(list, "网络", style_section);
     wifi_value = getValueLabel(
-        settings_ui::add_info_row(list, nullptr, "Wi-Fi", "Disconnected", style_row)
+        settings_ui::add_info_row(list, nullptr, "Wi-Fi", "未连接", style_row)
     );
     rssi_value = getValueLabel(
-        settings_ui::add_info_row(list, nullptr, "Signal", "--", style_row)
+        settings_ui::add_info_row(list, nullptr, "信号", "--", style_row)
     );
 
     refreshValues();
@@ -172,39 +172,39 @@ void PowerPage::refreshValues()
     brookesia::system_status::Snapshot snapshot = {};
     if (!brookesia::system_status::get_snapshot(snapshot)) {
         lv_label_set_text(percent_value, "--");
-        lv_label_set_text(charge_value, "Unavailable");
-        lv_label_set_text(present_value, "Unknown");
-        lv_label_set_text(wifi_value, "Unavailable");
+        lv_label_set_text(charge_value, "不可用");
+        lv_label_set_text(present_value, "未知");
+        lv_label_set_text(wifi_value, "不可用");
         lv_label_set_text(rssi_value, "--");
         return;
     }
 
     if (!snapshot.battery_valid) {
         lv_label_set_text(percent_value, "--");
-        lv_label_set_text(charge_value, "Unknown");
-        lv_label_set_text(present_value, "Unknown");
+        lv_label_set_text(charge_value, "未知");
+        lv_label_set_text(present_value, "未知");
     } else if (!snapshot.battery_present) {
         lv_label_set_text(percent_value, "--");
-        lv_label_set_text(charge_value, "No battery");
-        lv_label_set_text(present_value, "No");
+        lv_label_set_text(charge_value, "无电池");
+        lv_label_set_text(present_value, "否");
     } else {
         lv_label_set_text_fmt(percent_value, "%d%%", snapshot.battery_percent);
         lv_label_set_text(charge_value, chargeStateText(snapshot));
-        lv_label_set_text(present_value, "Yes");
+        lv_label_set_text(present_value, "是");
     }
 
     if (!snapshot.wifi_enabled) {
-        lv_label_set_text(wifi_value, "Off");
+        lv_label_set_text(wifi_value, "已关闭");
         lv_label_set_text(rssi_value, "--");
     } else if (snapshot.wifi_connected) {
-        lv_label_set_text(wifi_value, "Connected");
+        lv_label_set_text(wifi_value, "已连接");
         if (snapshot.wifi_rssi > -127) {
             lv_label_set_text_fmt(rssi_value, "%d dBm", snapshot.wifi_rssi);
         } else {
-            lv_label_set_text(rssi_value, "Acquiring...");
+            lv_label_set_text(rssi_value, "获取中...");
         }
     } else {
-        lv_label_set_text(wifi_value, "Disconnected");
+        lv_label_set_text(wifi_value, "未连接");
         lv_label_set_text(rssi_value, "--");
     }
 }

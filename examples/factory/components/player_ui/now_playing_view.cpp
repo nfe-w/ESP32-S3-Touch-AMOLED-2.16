@@ -164,10 +164,10 @@ void NowPlayingView::create(lv_obj_t *parent, ActionHandler handler, int volume)
         lv_obj_set_style_text_align(line, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
     }
 
-    _source = create_label(_root, &lv_font_montserrat_16, LV_ALIGN_TOP_MID, -162, 28);
-    _state = create_label(_root, &lv_font_montserrat_16, LV_ALIGN_TOP_MID, 162, 28);
+    _source = create_label(_root, app_font_text_20(), LV_ALIGN_TOP_MID, -162, 28);
+    _state = create_label(_root, app_font_text_20(), LV_ALIGN_TOP_MID, 162, 28);
     setSource(false);
-    lv_label_set_text_static(_state, "Paused");
+    lv_label_set_text_static(_state, "已暂停");
     memset(_levels, 0, sizeof(_levels));
     for (int i = 0; i < 2; ++i) {
         auto *meter = _meters[i] = create_plain(_root);
@@ -282,7 +282,7 @@ void NowPlayingView::setPlaying(bool playing)
     if (playing != _playing) {
         _playing = playing;
         lv_label_set_text_static(_play_icon, playing ? LV_SYMBOL_PAUSE : LV_SYMBOL_PLAY);
-        lv_label_set_text_static(_state, playing ? "Playing" : "Paused");
+        lv_label_set_text_static(_state, playing ? "播放中" : "已暂停");
         lv_obj_set_style_text_color(_state, playing ? _accent : lv_color_hex(TEXT_DIM), LV_PART_MAIN);
         if (!playing) {
             setLevel(0);
@@ -292,7 +292,7 @@ void NowPlayingView::setPlaying(bool playing)
 
 void NowPlayingView::setSource(bool sd)
 {
-    lv_label_set_text_static(_source, sd ? LV_SYMBOL_SD_CARD "  microSD" : LV_SYMBOL_DRIVE "  Built-in");
+    lv_label_set_text_static(_source, sd ? LV_SYMBOL_SD_CARD "  microSD" : LV_SYMBOL_DRIVE "  内置");
 }
 
 void NowPlayingView::setLevel(uint8_t level)

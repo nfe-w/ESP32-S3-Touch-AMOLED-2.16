@@ -92,7 +92,7 @@ namespace esp_brookesia::apps
     }
 
     Settings::Settings(bool use_status_bar, bool use_navigation_bar)
-        : App("Settings", &img_app_settings, true, use_status_bar, use_navigation_bar),
+        : App("设置", &img_app_settings, true, use_status_bar, use_navigation_bar),
           page_root(nullptr), active_page(ActivePage::None)
     {
     }
@@ -144,7 +144,7 @@ namespace esp_brookesia::apps
         lv_obj_clean(lv_scr_act());
 
         page_root = settings_ui::create_page(lv_screen_active());
-        settings_ui::create_header(page_root, "Settings");
+        settings_ui::create_header(page_root, "设置");
 
         int index = 0;
         auto add = [&](ActivePage page, const void *icon, const char *title, const char *summary,
@@ -153,12 +153,12 @@ namespace esp_brookesia::apps
             lv_obj_set_user_data(card, reinterpret_cast<void *>(static_cast<uintptr_t>(page)));
             lv_obj_add_event_cb(card, event_handler_cb, LV_EVENT_CLICKED, this);
         };
-        add(ActivePage::Wlan, &WIFI, "WLAN", "--", &wifi_value);
-        add(ActivePage::Sound, &sound, "Sound", "--", &sound_value);
-        add(ActivePage::Display, &backlights, "Display", "--", &display_value);
-        add(ActivePage::Power, &battery, "Power", "--", &power_value);
-        add(ActivePage::Storage, LV_SYMBOL_SD_CARD, "Storage", "microSD card");
-        add(ActivePage::About, &info, "About", "ESP32-S3");
+        add(ActivePage::Wlan, &WIFI, "无线网络", "--", &wifi_value);
+        add(ActivePage::Sound, &sound, "声音", "--", &sound_value);
+        add(ActivePage::Display, &backlights, "显示", "--", &display_value);
+        add(ActivePage::Power, &battery, "电源", "--", &power_value);
+        add(ActivePage::Storage, LV_SYMBOL_SD_CARD, "存储", "存储卡");
+        add(ActivePage::About, &info, "关于", "ESP32-S3");
         refresh_summaries();
     }
 
@@ -171,24 +171,24 @@ namespace esp_brookesia::apps
             }
         };
         char text[32];
-        snprintf(text, sizeof(text), "%d%% volume", session_codec_volume_get());
+        snprintf(text, sizeof(text), "音量 %d%%", session_codec_volume_get());
         update(sound_value, text);
-        snprintf(text, sizeof(text), "%d%% brightness", factory_display_brightness_get());
+        snprintf(text, sizeof(text), "亮度 %d%%", factory_display_brightness_get());
         update(display_value, text);
 
         brookesia::system_status::Snapshot status = {};
         if (!brookesia::system_status::get_snapshot(status)) {
-            update(wifi_value, "Unavailable");
-            update(power_value, "Unavailable");
+            update(wifi_value, "不可用");
+            update(power_value, "不可用");
             return;
         }
-        update(wifi_value, !status.wifi_enabled ? "Off" : status.wifi_connected ? "Connected" : "Disconnected");
+        update(wifi_value, !status.wifi_enabled ? "已关闭" : status.wifi_connected ? "已连接" : "未连接");
         if (!status.battery_valid) {
-            update(power_value, "Measuring...");
+            update(power_value, "检测中...");
         } else if (!status.battery_present) {
-            update(power_value, "No battery");
+            update(power_value, "无电池");
         } else {
-            snprintf(text, sizeof(text), "%d%% %s", status.battery_percent, status.charging ? "charging" : "battery");
+            snprintf(text, sizeof(text), "%s %d%%", status.charging ? "充电中" : "电量", status.battery_percent);
             update(power_value, text);
         }
     }

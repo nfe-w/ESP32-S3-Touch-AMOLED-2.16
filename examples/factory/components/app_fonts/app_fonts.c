@@ -111,6 +111,6 @@ void app_fonts_release(void)
     if (s_references != 0) {
         return;
     }
-    release(&s_font_20);
+    // The launcher retains the 20 px font for the lifetime of the desktop.
     release(&s_font_30);
 }

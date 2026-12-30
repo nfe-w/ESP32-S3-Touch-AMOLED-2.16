@@ -1,3 +1,4 @@
+#include "app_fonts.h"
 #include "lvgl.h"
 #include "esp_brookesia.hpp"
 #include "esp_task.h"
@@ -15,7 +16,7 @@
 #define ESP_UTILS_LOG_TAG "BS:SpecAnalyzer"
 #include "esp_lib_utils.h"
 #include "SpecAnalyzer.hpp"
-#define APP_NAME "Spectrum"
+#define APP_NAME "频谱"
 
 using namespace esp_brookesia::gui;
 using namespace esp_brookesia::systems;
@@ -26,7 +27,7 @@ namespace {
 
 constexpr uint32_t SPECTRUM_REFRESH_PERIOD_MS = 32;
 constexpr uint32_t WORKER_JOIN_TIMEOUT_MS = 1500;
-constexpr const char *STYLE_NAMES[] = {"Mic Test", "Bars", "Radial", "Halo"};
+constexpr const char *STYLE_NAMES[] = {"麦克风测试", "柱状", "放射", "光环"};
 constexpr float PI = 3.14159265358979323846f;
 constexpr uint32_t LABEL_UPDATE_MS = 200;
 constexpr uint32_t NO_DATA_HOPS = 30;
@@ -373,13 +374,13 @@ bool SpecAnalyzer::run(void)
 
     for (int channel = 0; channel < MIC_COUNT; ++channel) {
         _mic_labels[channel] = lv_label_create(scr);
-        lv_obj_set_style_text_font(_mic_labels[channel], &lv_font_montserrat_20, LV_PART_MAIN);
+        lv_obj_set_style_text_font(_mic_labels[channel], app_font_text_20(), LV_PART_MAIN);
         lv_obj_align(_mic_labels[channel], LV_ALIGN_TOP_MID, 0, MIC_PANEL_TOP[channel] - 34);
         lv_obj_add_flag(_mic_labels[channel], LV_OBJ_FLAG_HIDDEN);
     }
 
     _style_label = lv_label_create(scr);
-    lv_obj_set_style_text_font(_style_label, &lv_font_montserrat_24, LV_PART_MAIN);
+    lv_obj_set_style_text_font(_style_label, app_font_text_20(), LV_PART_MAIN);
     lv_obj_set_style_text_color(_style_label, lv_color_white(), LV_PART_MAIN);
     lv_obj_set_style_bg_color(_style_label, lv_color_hex(0x182333), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(_style_label, LV_OPA_70, LV_PART_MAIN);
@@ -837,7 +838,7 @@ void SpecAnalyzer::canvas_event_cb(lv_event_t *event)
         lv_anim_delete(app->_style_label, nullptr);
         lv_obj_set_style_opa(app->_style_label, LV_OPA_COVER, LV_PART_MAIN);
         if (app->_held) {
-            lv_label_set_text(app->_style_label, LV_SYMBOL_PAUSE "  Tap to resume");
+            lv_label_set_text(app->_style_label, LV_SYMBOL_PAUSE "  点按继续");
         } else {
             lv_label_set_text(app->_style_label, STYLE_NAMES[static_cast<int>(app->_style)]);
             lv_obj_fade_out(app->_style_label, 250, 500);
@@ -870,19 +871,19 @@ void SpecAnalyzer::updateMicLabels(void)
             continue;
         }
         const int other = (ch + 1) % MIC_COUNT;
-        const char *verdict = "OK";
+        const char *verdict = "正常";
         uint32_t color = 0x4CAF50;
         if (_render_meter[ch].zero_hops >= NO_DATA_HOPS) {
-            verdict = "NO DATA";
+            verdict = "无数据";
             color = 0xF44336;
         } else if (_render_meter[ch].peak_dbfs >= -1.0f) {
-            verdict = "CLIP";
+            verdict = "削波";
             color = 0xFF9800;
         } else if (_shown_rms_db[ch] < -75.0f) {
-            verdict = "QUIET";
+            verdict = "安静";
             color = 0x9E9E9E;
         } else if (_shown_rms_db[ch] < _shown_rms_db[other] - 20.0f) {
-            verdict = "LOW";
+            verdict = "偏低";
             color = 0xFF9800;
         }
         char text[40];

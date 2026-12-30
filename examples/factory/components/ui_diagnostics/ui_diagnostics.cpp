@@ -262,6 +262,28 @@ bool parse_int(const char *text, int *value)
     return true;
 }
 
+// Keep serial diagnostics compatible with scripts using the original app names.
+const char *diagnostic_name(const char *name)
+{
+    static constexpr struct {
+        const char *label;
+        const char *key;
+    } names[] = {
+        {"音乐", "Music"}, {"相册", "Gallery"}, {"视频", "Video"},
+        {"阅读", "Reader"}, {"体感", "Motion"}, {"频谱", "Spectrum"},
+        {"画板", "Draw"}, {"番茄钟", "Pomodoro"}, {"计算器", "Calculator"},
+        {"按键测试", "Buttons"}, {"小智助手", "AIChats"}, {"设置", "Settings"},
+        {"无线网络", "WLAN"}, {"声音", "Sound"}, {"显示", "Display"},
+        {"电源", "Power"}, {"存储", "Storage"}, {"关于", "About"},
+    };
+    for (const auto &entry : names) {
+        if (strcmp(name, entry.label) == 0) {
+            return entry.key;
+        }
+    }
+    return name;
+}
+
 int find_app(const char *specifier)
 {
     if (state.phone == nullptr || specifier == nullptr) {
@@ -273,7 +295,8 @@ int find_app(const char *specifier)
     }
     for (int id = 1; id < 64; ++id) {
         auto *app = state.phone->getManager().getInstalledApp(id);
-        if (app != nullptr && app->getName() != nullptr && strcasecmp(app->getName(), specifier) == 0) {
+        const char *name = app ? app->getName() : nullptr;
+        if (name && (strcmp(name, specifier) == 0 || strcasecmp(diagnostic_name(name), specifier) == 0)) {
             return id;
         }
     }
@@ -286,10 +309,10 @@ void command_apps()
     for (int id = 1; id < 64; ++id) {
         auto *app = state.phone->getManager().getInstalledApp(id);
         if (app != nullptr) {
-            append_async_reply("UIDIAG APP %d %s%s\n", id, app->getName(),
+            append_async_reply("UIDIAG APP %d %s%s\n", id, diagnostic_name(app->getName()),
                                state.phone->getManager().getActiveApp() == app ? " ACTIVE" : "");
             if (state.phone->getManager().getRunningAppById(id) != nullptr) {
-                append_async_reply("UIDIAG RUNNING %d %s\n", id, app->getName());
+                append_async_reply("UIDIAG RUNNING %d %s\n", id, diagnostic_name(app->getName()));
             }
         }
     }

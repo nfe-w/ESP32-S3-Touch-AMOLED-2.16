@@ -217,7 +217,7 @@ XiaozhiApp *XiaozhiApp::requestInstance(bool use_status_bar, bool use_navigation
 }
 
 XiaozhiApp::XiaozhiApp(bool use_status_bar, bool use_navigation_bar):
-    App("AIChats", &img_app_xiaozhi, true, use_status_bar, use_navigation_bar)
+    App("小智助手", &img_app_xiaozhi, true, use_status_bar, use_navigation_bar)
 {
     _lifecycle_mutex = xSemaphoreCreateMutex();
 }
@@ -651,40 +651,40 @@ void XiaozhiApp::refreshUi()
 
     State state = _state.load();
     XiaozhiUi::Mode mode = XiaozhiUi::Mode::Error;
-    const char *hint = "Tap to retry";
+    const char *hint = "点按重试";
     switch (state) {
     case State::NetworkRequired:
         mode = XiaozhiUi::Mode::Offline;
-        hint = "Connect to Wi-Fi to talk to Xiaozhi";
+        hint = "请先连接无线网再与小智对话";
         break;
     case State::Preparing:
     case State::Connecting:
         mode = XiaozhiUi::Mode::Busy;
-        hint = "Connecting…";
+        hint = "正在连接...";
         break;
     case State::Reconnecting:
         mode = XiaozhiUi::Mode::Busy;
-        hint = "Reconnecting to Xiaozhi...";
+        hint = "正在重新连接小智...";
         break;
     case State::ActivationRequired:
         mode = XiaozhiUi::Mode::Activation;
-        hint = "Open xiaozhi.me to add this device";
+        hint = "请打开 xiaozhi.me 添加设备";
         break;
     case State::Ready:
         mode = XiaozhiUi::Mode::Ready;
-        hint = "Tap to talk or say \"Hi ESP\"";
+        hint = "点按对话或说 \"Hi ESP\"";
         break;
     case State::Listening:
         mode = XiaozhiUi::Mode::Listening;
-        hint = "Listening…";
+        hint = "正在聆听...";
         break;
     case State::Processing:
         mode = XiaozhiUi::Mode::Thinking;
-        hint = "Thinking…";
+        hint = "正在思考...";
         break;
     case State::Speaking:
         mode = XiaozhiUi::Mode::Speaking;
-        hint = "Tap to interrupt";
+        hint = "点按打断";
         break;
     case State::Error:
     default:
@@ -3190,7 +3190,7 @@ const char *XiaozhiApp::stateText(State state)
     case State::Connecting:
         return xiaozhiUiText(XiaozhiUiText::Connecting);
     case State::Reconnecting:
-        return "Reconnecting";
+        return "正在重连";
     case State::Ready:
         return xiaozhiUiText(XiaozhiUiText::Ready);
     case State::Listening:

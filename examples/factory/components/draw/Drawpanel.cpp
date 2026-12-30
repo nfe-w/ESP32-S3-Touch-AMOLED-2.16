@@ -3,6 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
+#include "app_fonts.h"
 #include <algorithm>
 #include <cstdlib>
 #include <iterator>
@@ -16,7 +17,7 @@
 #include "esp_lib_utils.h"
 #include "Drawpanel.hpp"
 
-#define APP_NAME "Draw"
+#define APP_NAME "画板"
 
 LV_IMG_DECLARE(img_app_drawpanel);
 
@@ -91,7 +92,7 @@ lv_obj_t *control(lv_obj_t *parent, int x, int width, const char *text)
     lv_obj_set_style_radius(btn, 14, 0);
     lv_obj_set_style_text_color(btn, lv_color_white(), 0);
     lv_obj_set_style_text_color(btn, lv_color_hex(BACKGROUND), LV_STATE_CHECKED);
-    lv_obj_set_style_text_font(btn, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(btn, app_font_text_20(), 0);
     if (text) {
         auto *label = lv_label_create(btn);
         lv_label_set_text_static(label, text);
@@ -229,9 +230,9 @@ void Drawpanel::createToolbar(const lv_area_t &area)
         lv_obj_add_event_cb(swatch, swatch_event_cb, LV_EVENT_CLICKED, this);
         if (i == ERASER) {
             auto *label = lv_label_create(swatch);
-            lv_obj_set_style_text_font(label, &lv_font_montserrat_16, 0);
+            lv_obj_set_style_text_font(label, app_font_text_20(), 0);
             lv_obj_set_style_text_color(label, lv_color_hex(BACKGROUND), 0);
-            lv_label_set_text_static(label, "Erase");
+            lv_label_set_text_static(label, "橡皮");
             lv_obj_center(label);
         }
         if (i == _ink) {
@@ -258,7 +259,7 @@ void Drawpanel::createToolbar(const lv_area_t &area)
         }
     }
 
-    auto *mirror = control(bar, 192, 136, LV_SYMBOL_LEFT LV_SYMBOL_RIGHT "  Mirror");
+    auto *mirror = control(bar, 192, 136, LV_SYMBOL_LEFT LV_SYMBOL_RIGHT "  镜像");
     lv_obj_add_flag(mirror, LV_OBJ_FLAG_CHECKABLE);
     if (_mirror) {
         lv_obj_add_state(mirror, LV_STATE_CHECKED);
@@ -268,7 +269,7 @@ void Drawpanel::createToolbar(const lv_area_t &area)
         app->_mirror = lv_obj_has_state(lv_event_get_current_target_obj(event), LV_STATE_CHECKED);
     }, LV_EVENT_VALUE_CHANGED, this);
 
-    auto *clear = control(bar, 338, 124, LV_SYMBOL_TRASH "  Clear");
+    auto *clear = control(bar, 338, 124, LV_SYMBOL_TRASH "  清空");
     lv_obj_set_style_text_color(clear, lv_color_hex(0xFFAD9E), 0);
     lv_obj_add_event_cb(clear, [](lv_event_t *event) {
         static_cast<Drawpanel *>(lv_event_get_user_data(event))->clearCanvas();

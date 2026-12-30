@@ -1,9 +1,8 @@
 name: Build
 on:
   push:
-    branches: [main]
+    branches: [zh]
     tags: ["v*"]
-  pull_request:
   workflow_dispatch:
     inputs:
       examples:

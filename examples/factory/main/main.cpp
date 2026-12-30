@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: CC0-1.0
  */
 
+#include "app_fonts.h"
 #include <ctime>
 #include <iterator>
 #include <atomic>
@@ -109,15 +110,15 @@ public:
         lv_obj_set_style_text_color(title_, lv_color_hex(0xF7F9FA), LV_PART_MAIN);
         lv_obj_align(title_, LV_ALIGN_CENTER, 0, -36);
 
-        lv_label_set_text(phase_, "LOADING");
-        lv_obj_set_style_text_font(phase_, &lv_font_montserrat_16, LV_PART_MAIN);
+        lv_label_set_text(phase_, "正在启动");
+        lv_obj_set_style_text_font(phase_, app_font_text_20(), LV_PART_MAIN);
         lv_obj_set_style_text_color(phase_, lv_color_hex(0xF2B84B), LV_PART_MAIN);
         lv_obj_align(phase_, LV_ALIGN_CENTER, 0, 4);
 
         lv_obj_set_width(status_, lv_pct(84));
         lv_label_set_long_mode(status_, LV_LABEL_LONG_MODE_DOTS);
         lv_obj_set_style_text_align(status_, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-        lv_obj_set_style_text_font(status_, &lv_font_montserrat_18, LV_PART_MAIN);
+        lv_obj_set_style_text_font(status_, app_font_text_20(), LV_PART_MAIN);
         lv_obj_set_style_text_color(status_, lv_color_hex(0xA8B1B8), LV_PART_MAIN);
         lv_obj_align(status_, LV_ALIGN_CENTER, 0, 44);
 
@@ -137,7 +138,7 @@ public:
             return false;
         }
 
-        setStageNow("Preparing display...", 8);
+        setStageNow("正在准备屏幕...", 8);
         lv_obj_invalidate(root_);
         return true;
     }
@@ -170,10 +171,10 @@ public:
 
         stopUpdateTimer();
         lv_obj_add_flag(spinner_, LV_OBJ_FLAG_HIDDEN);
-        lv_label_set_text(phase_, "STARTUP FAILED");
+        lv_label_set_text(phase_, "启动失败");
         lv_obj_set_style_text_color(phase_, lv_color_hex(0xF06A6A), LV_PART_MAIN);
         lv_obj_align(phase_, LV_ALIGN_CENTER, 0, 4);
-        lv_label_set_text(status_, status != nullptr ? status : "Unable to finish startup.");
+        lv_label_set_text(status_, status != nullptr ? status : "无法完成启动");
         lv_obj_set_style_text_color(status_, lv_color_hex(0xF7F9FA), LV_PART_MAIN);
         lv_bar_set_value(progress_, 100, LV_ANIM_OFF);
         lv_obj_set_style_bg_color(progress_, lv_color_hex(0xF06A6A), LV_PART_INDICATOR);
@@ -188,7 +189,7 @@ public:
         }
 
         stopUpdateTimer();
-        setStageNow("Ready", 100);
+        setStageNow("就绪", 100);
 
         lv_anim_t fade;
         lv_anim_init(&fade);
@@ -321,7 +322,7 @@ public:
         }
         LvLockGuard gui_guard;
         _loading.attachToSystemLayer(_display);
-        _loading.showError("Unable to finish startup. Please restart the device.");
+        _loading.showError("启动失败，请重启设备");
     }
 
     BootLoadingFailureGuard(const BootLoadingFailureGuard &) = delete;
@@ -493,6 +494,11 @@ extern "C" void app_main(void)
     lv_display_t *display = start_brookesia_display();
     ESP_UTILS_CHECK_NULL_EXIT(display, "Start display failed");
 
+    const esp_err_t storage_result = factory_spiffs_mount();
+    if (storage_result != ESP_OK && storage_result != ESP_ERR_INVALID_STATE) {
+        ESP_UTILS_LOGW("SPIFFS mount skipped: %s", esp_err_to_name(storage_result));
+    }
+
     if (usb_storage_boot()) {
         return;
     }
@@ -534,10 +540,10 @@ extern "C" void app_main(void)
 
     BootLoadingFailureGuard boot_failure_guard(boot_loading, display);
 
-    refresh_boot_loading(boot_loading, "Initializing settings...", 14);
+    refresh_boot_loading(boot_loading, "正在初始化设置...", 14);
     ESP_UTILS_CHECK_ERROR_EXIT(init_nvs(), "Initialize NVS failed");
 
-    refresh_boot_loading(boot_loading, "Synchronizing RTC...", 18);
+    refresh_boot_loading(boot_loading, "正在同步时钟...", 18);
     const esp_err_t rtc_result = rtc_service_init();
     if (rtc_result != ESP_OK) {
         ESP_UTILS_LOGW(
@@ -545,10 +551,10 @@ extern "C" void app_main(void)
         );
     }
 
-    refresh_boot_loading(boot_loading, "Mounting SD card...", 22);
+    refresh_boot_loading(boot_loading, "正在挂载存储卡...", 22);
     ESP_UTILS_CHECK_ERROR_EXIT(storage_service_init(), "Initialize SD storage service failed");
 
-    refresh_boot_loading(boot_loading, "Loading chat history...", 28);
+    refresh_boot_loading(boot_loading, "正在加载聊天记录...", 28);
     const esp_err_t chat_history_result = chat_history_init();
     if (chat_history_result != ESP_OK) {
         ESP_UTILS_LOGW(
@@ -556,21 +562,15 @@ extern "C" void app_main(void)
         );
     }
 
-    refresh_boot_loading(boot_loading, "Mounting internal storage...", 34);
-    const esp_err_t storage_result = factory_spiffs_mount();
-    if (storage_result != ESP_OK && storage_result != ESP_ERR_INVALID_STATE) {
-        ESP_UTILS_LOGW("SPIFFS mount skipped: %s", esp_err_to_name(storage_result));
-    }
-
     // Settings exposes the target-board volume control.  Keep the shell usable
     // if an audio peripheral is unavailable during early hardware bring-up.
-    refresh_boot_loading(boot_loading, "Starting audio...", 42);
+    refresh_boot_loading(boot_loading, "正在启动音频...", 42);
     const esp_err_t audio_result = session_codec_init();
     if (audio_result != ESP_OK) {
         ESP_UTILS_LOGW("Audio initialization skipped: %s", esp_err_to_name(audio_result));
     }
 
-    refresh_boot_loading(boot_loading, "Building home screen...", 52);
+    refresh_boot_loading(boot_loading, "正在准备桌面...", 52);
     Phone *phone = new (std::nothrow) Phone();
     ESP_UTILS_CHECK_NULL_EXIT(phone, "Create phone failed");
     StatusBar *status_bar = nullptr;
@@ -580,7 +580,7 @@ extern "C" void app_main(void)
         // Phone::begin() replaces LVGL's system layer.
         LvLockGuard gui_guard;
         static_assert(FACTORY_LCD_H_RES == 480 && FACTORY_LCD_V_RES == 480);
-        static constexpr auto stylesheet = factory::square_theme();
+        static const auto stylesheet = factory::square_theme();
         ESP_UTILS_CHECK_FALSE_EXIT(
             phone->addStylesheet(stylesheet),
             "Add 480x480 phone theme failed"
@@ -596,18 +596,18 @@ extern "C" void app_main(void)
         systems::base::App *(*create)();
     };
     static constexpr Shortcut shortcuts[] = {
-        {"Music",      []() -> systems::base::App * { return MusicPlayer::requestInstance(); }},
-        {"Gallery",    []() -> systems::base::App * { return Gallery::requestInstance(); }},
-        {"Video",      []() -> systems::base::App * { return VideoPlayer::requestInstance(); }},
-        {"Reader",     []() -> systems::base::App * { return Reader::requestInstance(); }},
-        {"Motion",     []() -> systems::base::App * { return Motion::requestInstance(); }},
-        {"Spectrum",   []() -> systems::base::App * { return SpecAnalyzer::requestInstance(); }},
-        {"Draw",       []() -> systems::base::App * { return Drawpanel::requestInstance(); }},
-        {"Pomodoro",   []() -> systems::base::App * { return Pomodoro::requestInstance(); }},
-        {"Calculator", []() -> systems::base::App * { return Calculator::requestInstance(); }},
-        {"Buttons",    []() -> systems::base::App * { return ButtonTest::requestInstance(); }},
-        {"AIChats",    []() -> systems::base::App * { return XiaozhiApp::requestInstance(); }},
-        {"Settings",   []() -> systems::base::App * { return Settings::requestInstance(); }},
+        {"音乐",      []() -> systems::base::App * { return MusicPlayer::requestInstance(); }},
+        {"相册",      []() -> systems::base::App * { return Gallery::requestInstance(); }},
+        {"视频",      []() -> systems::base::App * { return VideoPlayer::requestInstance(); }},
+        {"阅读",      []() -> systems::base::App * { return Reader::requestInstance(); }},
+        {"体感",      []() -> systems::base::App * { return Motion::requestInstance(); }},
+        {"频谱",      []() -> systems::base::App * { return SpecAnalyzer::requestInstance(); }},
+        {"画板",      []() -> systems::base::App * { return Drawpanel::requestInstance(); }},
+        {"番茄钟",    []() -> systems::base::App * { return Pomodoro::requestInstance(); }},
+        {"计算器",    []() -> systems::base::App * { return Calculator::requestInstance(); }},
+        {"按键测试",  []() -> systems::base::App * { return ButtonTest::requestInstance(); }},
+        {"小智助手",  []() -> systems::base::App * { return XiaozhiApp::requestInstance(); }},
+        {"设置",      []() -> systems::base::App * { return Settings::requestInstance(); }},
     };
     for (size_t i = 0; i < std::size(shortcuts); ++i) {
         const auto &shortcut = shortcuts[i];
@@ -620,7 +620,7 @@ extern "C" void app_main(void)
         boot_loading.attachToSystemLayer(display);
     }
 
-    refresh_boot_loading(boot_loading, "Starting status services...", 96);
+    refresh_boot_loading(boot_loading, "正在启动状态服务...", 96);
     {
         LvLockGuard gui_guard;
         auto *status_timer = lv_timer_create(update_desktop_status, 1000, phone);

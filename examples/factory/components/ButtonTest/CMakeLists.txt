@@ -7,7 +7,7 @@ file(GLOB_RECURSE PROJ_SRCS_C ${PROJ_SRC}/*.c)
 idf_component_register(
     SRCS ${PROJ_SRCS_C} "ButtonTest.cpp"
     INCLUDE_DIRS ${PROJ_SRC}
-    REQUIRES brookesia_core esp_driver_gpio
+    REQUIRES app_fonts brookesia_core esp_driver_gpio
 )
 
 set_source_files_properties(

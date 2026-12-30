@@ -3,6 +3,7 @@ idf_component_register(
         "main.cpp"
     INCLUDE_DIRS "."
     REQUIRES
+        app_fonts
         brookesia_app_calculator
         factory_io
         audio_session

@@ -1,3 +1,4 @@
+#include "app_fonts.h"
 #include "DisplayPage.hpp"
 #include "SettingsUI.hpp"
 #include "esp_log.h"
@@ -20,7 +21,7 @@ namespace esp_brookesia::apps
     }
 
     DisplayPage::DisplayPage(bool use_status_bar, bool use_navigation_bar)
-        : App("Display", nullptr, true, use_status_bar, use_navigation_bar),
+        : App("显示", nullptr, true, use_status_bar, use_navigation_bar),
           page_root(nullptr), label(nullptr), list1(nullptr)
     {
     }
@@ -35,7 +36,7 @@ namespace esp_brookesia::apps
         lv_obj_clean(lv_scr_act());
 
         page_root = settings_ui::create_page(lv_scr_act());
-        settings_ui::create_header(page_root, "Display", [](lv_event_t *e) {
+        settings_ui::create_header(page_root, "显示", [](lv_event_t *e) {
             (void)e;
             lv_async_call([](void *param) {
                 (void)param;
@@ -47,7 +48,7 @@ namespace esp_brookesia::apps
         list1 = settings_ui::create_content_list(page_root);
         lv_obj_add_style(list1, &style_list, LV_PART_MAIN);
 
-        settings_ui::add_section(list1, "Screen", style_list_text);
+        settings_ui::add_section(list1, "屏幕", style_list_text);
 
         lv_obj_t *slider_container = lv_obj_create(list1);
         lv_obj_add_style(slider_container, &style_list_btn, LV_PART_MAIN);
@@ -57,8 +58,8 @@ namespace esp_brookesia::apps
         lv_obj_clear_flag(slider_container, LV_OBJ_FLAG_SCROLLABLE);
 
         lv_obj_t *title = lv_label_create(slider_container);
-        lv_label_set_text(title, "Brightness");
-        lv_obj_set_style_text_font(title, &lv_font_montserrat_24, LV_PART_MAIN);
+        lv_label_set_text(title, "亮度");
+        lv_obj_set_style_text_font(title, app_font_text_20(), LV_PART_MAIN);
         lv_obj_set_style_text_color(title, lv_color_hex(settings_ui::COLOR_PRIMARY_TEXT), LV_PART_MAIN);
         lv_obj_align(title, LV_ALIGN_TOP_LEFT, 0, 0);
 
@@ -71,7 +72,7 @@ namespace esp_brookesia::apps
 
         label = lv_label_create(slider_container);
         lv_label_set_text_fmt(label, "%ld%%", static_cast<long>(value));
-        lv_obj_set_style_text_font(label, &lv_font_montserrat_22, LV_PART_MAIN);
+        lv_obj_set_style_text_font(label, app_font_text_20(), LV_PART_MAIN);
         lv_obj_set_style_text_color(label, lv_color_hex(settings_ui::COLOR_ACCENT), LV_PART_MAIN);
         lv_obj_align(label, LV_ALIGN_TOP_RIGHT, 0, 1);
 

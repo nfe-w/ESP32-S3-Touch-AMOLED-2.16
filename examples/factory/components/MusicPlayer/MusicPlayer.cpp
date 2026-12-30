@@ -23,7 +23,7 @@
 #include "music_audio.h"
 #include "MusicPlayer.hpp"
 
-#define APP_NAME "Music"
+#define APP_NAME "音乐"
 #define FLASH_MUSIC_DIR FACTORY_SPIFFS_MOUNT_POINT "/music"
 
 LV_IMG_DECLARE(img_app_musicplayer);
@@ -149,8 +149,8 @@ bool MusicPlayer::run(void)
 
 void MusicPlayer::showEmpty(void)
 {
-    _view.setTitle("No music yet");
-    _view.setSubtitle("Add MP3 or WAV files to music/ on microSD");
+    _view.setTitle("暂无音乐");
+    _view.setSubtitle("请将 MP3 或 WAV 放入存储卡的 music/ 目录");
     _view.setTime(0, 0);
     _view.setPlaying(false);
     _view.clearCover();
@@ -210,7 +210,7 @@ void MusicPlayer::showPlaybackError()
 {
     _started = false;
     _view.setPlaying(false);
-    _view.setSubtitle("Can't play this track. Tap Next or retry.");
+    _view.setSubtitle("无法播放，请切换下一首或重试");
 }
 
 // The progress bar and lyrics follow samples accepted by the codec.
@@ -229,7 +229,7 @@ void MusicPlayer::updateText(bool force)
                 by += by.empty() ? _meta.album : "  ·  " + _meta.album;
             }
             if (by.empty()) {
-                by = _tracks[_index].rfind(FLASH_MUSIC_DIR "/", 0) == 0 ? "Built-in music" : "microSD";
+                by = _tracks[_index].rfind(FLASH_MUSIC_DIR "/", 0) == 0 ? "内置音乐" : "microSD";
             }
             _view.setTitle(_meta.title.c_str());
             _view.setSubtitle(by.c_str());
@@ -346,8 +346,8 @@ void MusicPlayer::openList(void)
     lv_obj_add_flag(_list_panel, LV_OBJ_FLAG_CLICKABLE);
 
     lv_obj_t *title = lv_label_create(_list_panel);
-    lv_label_set_text_fmt(title, "Queue  /  %u", (unsigned)_tracks.size());
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_24, LV_PART_MAIN);
+    lv_label_set_text_fmt(title, "播放列表 / %u", (unsigned)_tracks.size());
+    lv_obj_set_style_text_font(title, app_font_text_20(), LV_PART_MAIN);
     lv_obj_set_style_text_color(title, lv_color_white(), LV_PART_MAIN);
     lv_obj_align(title, LV_ALIGN_TOP_LEFT, 28, 26);
 

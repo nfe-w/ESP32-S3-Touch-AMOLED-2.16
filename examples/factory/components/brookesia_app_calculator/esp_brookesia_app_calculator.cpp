@@ -3,6 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
+#include "app_fonts.h"
 #include <math.h>
 #include <cctype>
 #include <cmath>
@@ -22,7 +23,7 @@ using namespace esp_brookesia::systems;
 
 LV_IMG_DECLARE(img_app_calculator);
 
-#define APP_NAME                "Calculator"
+#define APP_NAME                "计算器"
 
 #define CALCULATOR_MARGIN       14
 #define CALCULATOR_KEY_GAP      8
@@ -39,7 +40,7 @@ static constexpr int MAX_FORMULA_CHARS = 64;
 static void format_result(double value, char *out, size_t size)
 {
     if (!std::isfinite(value)) {
-        snprintf(out, size, "Error");
+        snprintf(out, size, "错误");
         return;
     }
     if (value == 0) {
@@ -108,8 +109,12 @@ bool Calculator::run(void)
     }
 
     formula_len = 1;
-    _font_small = &lv_font_montserrat_24;
-    _font_big = &lv_font_montserrat_40;
+    // Keep the two distinct numeric fonts used to track the active row.
+    static lv_font_t small = lv_font_montserrat_24;
+    static lv_font_t large = lv_font_montserrat_40;
+    small.fallback = large.fallback = app_font_text_20();
+    _font_small = &small;
+    _font_big = &large;
 
     // ESP32-S3-Touch-AMOLED-2.16 is a square panel, not a round display.
     // Keep its calculator in the fixed 4-column rectangular layout.
@@ -140,6 +145,7 @@ bool Calculator::run(void)
     lv_obj_t *history_obj = lv_obj_create(screen);
     lv_obj_add_flag(history_obj, LV_OBJ_FLAG_HIDDEN);
     history_label = lv_textarea_create(history_obj);
+    lv_obj_set_style_text_font(history_label, app_font_text_20(), LV_PART_MAIN);
 
     lv_obj_t *formula_label_obj = lv_obj_create(screen);
     lv_obj_remove_style_all(formula_label_obj);
@@ -523,7 +529,7 @@ void Calculator::keyboard_event_cb(lv_event_t *e)
             lv_textarea_set_cursor_pos(app->history_label, strlen(lv_textarea_get_text(app->history_label)));
             lv_textarea_add_text(app->history_label, history_str);
 
-            const bool can_continue = strchr(res_str, 'e') == nullptr && strcmp(res_str, "Error") != 0;
+            const bool can_continue = strchr(res_str, 'e') == nullptr && strcmp(res_str, "错误") != 0;
             lv_label_set_text_fmt(app->formula_label, "%s", can_continue ? res_str : "0");
             lv_obj_set_style_text_font(app->formula_label, app->_font_small, 0);
             app->formula_len = strlen(lv_label_get_text(app->formula_label));

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include "app_fonts.h"
 #include "StoragePage.hpp"
 
 #include <cerrno>
@@ -34,6 +35,19 @@
 namespace esp_brookesia::apps {
 
 namespace {
+const char *cardStateText(storage_service_state_t state)
+{
+    switch (state) {
+    case STORAGE_SERVICE_STATE_UNINITIALIZED: return "未初始化";
+    case STORAGE_SERVICE_STATE_UNMOUNTED: return "已弹出";
+    case STORAGE_SERVICE_STATE_MOUNTING: return "挂载中";
+    case STORAGE_SERVICE_STATE_MOUNTED: return "已挂载";
+    case STORAGE_SERVICE_STATE_EJECTING: return "弹出中";
+    case STORAGE_SERVICE_STATE_ERROR: return "不可用";
+    default: return "未知";
+    }
+}
+
 
 constexpr size_t BENCHMARK_BYTES = 4U * 1024U * 1024U;
 constexpr char DIAGNOSTICS_DIRECTORY[] = STORAGE_SERVICE_MOUNT_POINT "/Waveshare/Diagnostics";
@@ -206,7 +220,7 @@ StoragePage *StoragePage::requestInstance(bool use_status_bar, bool use_navigati
 }
 
 StoragePage::StoragePage(bool use_status_bar, bool use_navigation_bar)
-    : App("Storage", nullptr, true, use_status_bar, use_navigation_bar)
+    : App("存储", nullptr, true, use_status_bar, use_navigation_bar)
 {
 }
 
@@ -227,12 +241,12 @@ bool StoragePage::run()
     page_active = true;
 
     if (!ensureWorker()) {
-        setBusy(false, "Worker unavailable");
+        setBusy(false, "后台服务不可用");
         return false;
     }
-    setBusy(true, "Checking card...");
+    setBusy(true, "正在检查存储卡...");
     if (!enqueue(WorkerCommand::Refresh)) {
-        setBusy(false, "Request queue busy");
+        setBusy(false, "请求队列繁忙");
     }
     return true;
 }
@@ -295,7 +309,7 @@ bool StoragePage::enqueue(WorkerCommand command, bool enabled)
 void StoragePage::createUi()
 {
     page_root = settings_ui::create_page(lv_screen_active());
-    settings_ui::create_header(page_root, "Storage & SD", [](lv_event_t *event) {
+    settings_ui::create_header(page_root, "存储与存储卡", [](lv_event_t *event) {
         (void)event;
         lv_async_call([](void *parameter) {
             (void)parameter;
@@ -307,39 +321,39 @@ void StoragePage::createUi()
     list = settings_ui::create_content_list(page_root);
     lv_obj_add_style(list, &style_list, LV_PART_MAIN);
 
-    settings_ui::add_section(list, "Card", style_section);
+    settings_ui::add_section(list, "存储卡", style_section);
     status_value = getValueLabel(settings_ui::add_info_row(list, LV_SYMBOL_SD_CARD,
-                                                            "Status", "Checking...", style_row));
-    usb_button = addActionButton(list, LV_SYMBOL_USB "  USB card reader", style_row,
+                                                            "状态", "检查中...", style_row));
+    usb_button = addActionButton(list, LV_SYMBOL_USB "  USB 读卡器", style_row,
                                  style_pressed, actionEventCallback, this);
-    card_value = getValueLabel(settings_ui::add_info_row(list, nullptr, "Card", "--", style_row));
+    card_value = getValueLabel(settings_ui::add_info_row(list, nullptr, "存储卡", "--", style_row));
     capacity_value = getValueLabel(
-        settings_ui::add_info_row(list, nullptr, "Capacity", "--", style_row));
+        settings_ui::add_info_row(list, nullptr, "总容量", "--", style_row));
     free_value = getValueLabel(
-        settings_ui::add_info_row(list, nullptr, "Available", "--", style_row));
+        settings_ui::add_info_row(list, nullptr, "可用空间", "--", style_row));
     bus_value = getValueLabel(
-        settings_ui::add_info_row(list, nullptr, "Bus", "SDMMC 1-bit", style_row));
+        settings_ui::add_info_row(list, nullptr, "总线", "SDMMC 1 位", style_row));
     frequency_value = getValueLabel(
-        settings_ui::add_info_row(list, nullptr, "Clock", "--", style_row));
-    (void)settings_ui::add_info_row(list, nullptr, "Detection", "Manual rescan", style_row);
+        settings_ui::add_info_row(list, nullptr, "时钟频率", "--", style_row));
+    (void)settings_ui::add_info_row(list, nullptr, "检测方式", "手动扫描", style_row);
 
-    settings_ui::add_section(list, "Performance", style_section);
+    settings_ui::add_section(list, "性能", style_section);
     write_value = getValueLabel(
-        settings_ui::add_info_row(list, nullptr, "Sequential write", "--", style_row));
+        settings_ui::add_info_row(list, nullptr, "顺序写入", "--", style_row));
     read_value = getValueLabel(
-        settings_ui::add_info_row(list, nullptr, "Sequential read", "--", style_row));
+        settings_ui::add_info_row(list, nullptr, "顺序读取", "--", style_row));
     crc_value = getValueLabel(
-        settings_ui::add_info_row(list, nullptr, "CRC check", "Not tested", style_row));
+        settings_ui::add_info_row(list, nullptr, "CRC 校验", "未测试", style_row));
 
-    settings_ui::add_section(list, "AIChats", style_section);
+    settings_ui::add_section(list, "小智助手", style_section);
     lv_obj_t *chat_row = lv_list_add_button(list, nullptr, nullptr);
     lv_obj_add_style(chat_row, &style_row, LV_PART_MAIN);
     lv_obj_clear_flag(chat_row, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_t *chat_label = lv_label_create(chat_row);
-    lv_label_set_text(chat_label, "Save text history");
+    lv_label_set_text(chat_label, "保存聊天记录");
     lv_label_set_long_mode(chat_label, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_flex_grow(chat_label, 1);
-    lv_obj_set_style_text_font(chat_label, &lv_font_montserrat_24, LV_PART_MAIN);
+    lv_obj_set_style_text_font(chat_label, app_font_text_20(), LV_PART_MAIN);
     chat_history_switch = lv_switch_create(chat_row);
     lv_obj_set_size(chat_history_switch, 64, 36);
     if (chat_history_is_enabled()) {
@@ -347,27 +361,27 @@ void StoragePage::createUi()
     }
     lv_obj_add_event_cb(chat_history_switch, chatHistoryEventCallback, LV_EVENT_VALUE_CHANGED, this);
 
-    settings_ui::add_section(list, "Actions", style_section);
-    refresh_button = addActionButton(list, LV_SYMBOL_REFRESH "  Rescan card", style_row,
+    settings_ui::add_section(list, "操作", style_section);
+    refresh_button = addActionButton(list, LV_SYMBOL_REFRESH "  重新扫描存储卡", style_row,
                                      style_pressed, actionEventCallback, this);
-    benchmark_button = addActionButton(list, LV_SYMBOL_PLAY "  Run 4 MiB test", style_row,
+    benchmark_button = addActionButton(list, LV_SYMBOL_PLAY "  运行 4 MiB 测试", style_row,
                                        style_pressed, actionEventCallback, this);
-    export_button = addActionButton(list, LV_SYMBOL_UPLOAD "  Export diagnostics", style_row,
+    export_button = addActionButton(list, LV_SYMBOL_UPLOAD "  导出诊断信息", style_row,
                                     style_pressed, actionEventCallback, this);
-    eject_button = addActionButton(list, LV_SYMBOL_EJECT "  Safe eject", style_row,
+    eject_button = addActionButton(list, LV_SYMBOL_EJECT "  安全弹出", style_row,
                                    style_pressed, actionEventCallback, this);
     operation_value = getValueLabel(
-        settings_ui::add_info_row(list, nullptr, "Last operation", "Ready", style_row));
+        settings_ui::add_info_row(list, nullptr, "上次操作", "就绪", style_row));
 }
 
 void StoragePage::showUsbDialog()
 {
     if (usb_dialog.root == nullptr) {
         usb_dialog = settings_ui::create_confirmation(
-            page_root, LV_SYMBOL_USB "  USB card reader",
-            "The board will restart as a USB card reader. Other USB functions will be unavailable.\n\n"
-            "Eject the drive on your computer before leaving reader mode.",
-            "Restart", actionEventCallback, this);
+            page_root, LV_SYMBOL_USB "  USB 读卡器",
+            "设备将重启并进入 USB 读卡器模式，其他 USB 功能将暂停。\n\n"
+            "退出前请先在电脑上弹出磁盘。",
+            "重启", actionEventCallback, this);
     }
     lv_label_set_text(usb_dialog.feedback, "");
     lv_obj_remove_flag(usb_dialog.root, LV_OBJ_FLAG_HIDDEN);
@@ -443,24 +457,24 @@ void StoragePage::actionEventCallback(lv_event_t *event)
         return;
     }
     WorkerCommand command = WorkerCommand::Refresh;
-    const char *message = "Checking card...";
+    const char *message = "正在检查存储卡...";
     if (target == page->usb_dialog.confirm) {
         command = WorkerCommand::UsbReader;
-        message = "Preparing SD card...";
+        message = "正在准备存储卡...";
     } else if (target == page->benchmark_button) {
         command = WorkerCommand::Benchmark;
-        message = "Testing 4 MiB...";
+        message = "正在测试 4 MiB...";
     } else if (target == page->export_button) {
         command = WorkerCommand::ExportDiagnostics;
-        message = "Exporting...";
+        message = "正在导出...";
     } else if (target == page->eject_button) {
         command = WorkerCommand::Eject;
-        message = "Ejecting...";
+        message = "正在弹出...";
     }
 
     page->setBusy(true, message);
     if (!page->enqueue(command)) {
-        page->setBusy(false, "Request queue busy");
+        page->setBusy(false, "请求队列繁忙");
     }
 }
 
@@ -474,14 +488,14 @@ void StoragePage::chatHistoryEventCallback(lv_event_t *event)
         return;
     }
     const bool enabled = lv_obj_has_state(page->chat_history_switch, LV_STATE_CHECKED);
-    page->setBusy(true, enabled ? "Enabling history..." : "Disabling history...");
+    page->setBusy(true, enabled ? "正在开启记录..." : "正在关闭记录...");
     if (!page->enqueue(WorkerCommand::SetChatHistory, enabled)) {
         if (enabled) {
             lv_obj_remove_state(page->chat_history_switch, LV_STATE_CHECKED);
         } else {
             lv_obj_add_state(page->chat_history_switch, LV_STATE_CHECKED);
         }
-        page->setBusy(false, "Request queue busy");
+        page->setBusy(false, "请求队列繁忙");
     }
 }
 
@@ -499,7 +513,7 @@ void StoragePage::workerTask(void *argument)
             ESP_UTILS_LOGE("Allocate Storage worker result failed");
             if (esp_lv_adapter_lock(-1) == ESP_OK) {
                 if (page->page_active && request.generation == page->page_generation.load()) {
-                    page->setBusy(false, "Not enough memory");
+                    page->setBusy(false, "内存不足");
                 }
                 esp_lv_adapter_unlock();
             }
@@ -577,10 +591,10 @@ void StoragePage::applyInfo(const storage_service_info_t &info, esp_err_t info_r
 
     char text[64] = {};
     if (info.last_error != ESP_OK && info.state == STORAGE_SERVICE_STATE_ERROR) {
-        snprintf(text, sizeof(text), "%s: %s", storage_service_state_name(info.state),
+        snprintf(text, sizeof(text), "%s: %s", cardStateText(info.state),
                  esp_err_to_name(info.last_error));
     } else {
-        strlcpy(text, storage_service_state_name(info.state), sizeof(text));
+        strlcpy(text, cardStateText(info.state), sizeof(text));
     }
     lv_label_set_text(status_value, text);
 
@@ -591,14 +605,14 @@ void StoragePage::applyInfo(const storage_service_info_t &info, esp_err_t info_r
         lv_label_set_text(capacity_value, text);
         formatBytes(info.free_bytes, text, sizeof(text));
         lv_label_set_text(free_value, text);
-        lv_label_set_text_fmt(bus_value, "SDMMC %lu-bit",
+        lv_label_set_text_fmt(bus_value, "SDMMC %lu 位",
                               static_cast<unsigned long>(info.bus_width));
         lv_label_set_text_fmt(frequency_value, "%.1f MHz",
                               static_cast<double>(info.frequency_khz) / 1000.0);
     } else {
         lv_label_set_text(capacity_value, "--");
         lv_label_set_text(free_value, "--");
-        lv_label_set_text(bus_value, "SDMMC 1-bit");
+        lv_label_set_text(bus_value, "SDMMC 1 位");
         lv_label_set_text(frequency_value, "--");
     }
 
@@ -623,46 +637,46 @@ void StoragePage::applyWorkerResult(const WorkerResult &result)
     if (result.operation_result != ESP_OK) {
         if (result.command == WorkerCommand::UsbReader) {
             strlcpy(message, result.operation_result == ESP_ERR_INVALID_STATE
-                                 ? "SD card busy. Close apps using the card and try again."
-                                 : "No SD card or unmount failed. Check the card and try again.",
+                                 ? "存储卡忙，请关闭占用它的应用后重试"
+                                 : "无卡或卸载失败，请检查存储卡后重试",
                     sizeof(message));
         } else if ((result.command == WorkerCommand::Eject ||
              result.command == WorkerCommand::Refresh) &&
                 result.operation_result == ESP_ERR_INVALID_STATE && result.info.active_leases > 0) {
-            snprintf(message, sizeof(message), "Busy: close media apps in Recents (%lu user(s))",
+            snprintf(message, sizeof(message), "存储卡忙，请在最近任务中关闭媒体应用（%lu 个占用）",
                      static_cast<unsigned long>(result.info.active_leases));
         } else {
-            snprintf(message, sizeof(message), "Failed: %s",
+            snprintf(message, sizeof(message), "失败：%s",
                      esp_err_to_name(result.operation_result));
         }
     } else {
         switch (result.command) {
         case WorkerCommand::Refresh:
-            strlcpy(message, "Card scan complete", sizeof(message));
+            strlcpy(message, "扫描完成", sizeof(message));
             break;
         case WorkerCommand::UsbReader:
-            strlcpy(message, "Restarting...", sizeof(message));
+            strlcpy(message, "正在重启...", sizeof(message));
             break;
         case WorkerCommand::Benchmark:
             lv_label_set_text_fmt(write_value, "%.2f MiB/s", result.benchmark.write_mib_per_s);
             lv_label_set_text_fmt(read_value, "%.2f MiB/s", result.benchmark.read_mib_per_s);
             lv_label_set_text(crc_value,
                               result.benchmark.actual_crc32 == result.benchmark.expected_crc32
-                                  ? "Passed"
-                                  : "Mismatch");
-            snprintf(message, sizeof(message), "4 MiB test passed (%08lx)",
+                                  ? "通过"
+                                  : "不匹配");
+            snprintf(message, sizeof(message), "测试通过 (%08lx)",
                      static_cast<unsigned long>(result.benchmark.actual_crc32));
             break;
         case WorkerCommand::Eject:
-            strlcpy(message, "Safe to remove card", sizeof(message));
+            strlcpy(message, "可以安全移除存储卡", sizeof(message));
             break;
         case WorkerCommand::ExportDiagnostics:
-            snprintf(message, sizeof(message), "Saved: %s", result.diagnostics_path);
+            snprintf(message, sizeof(message), "已保存：%s", result.diagnostics_path);
             break;
         case WorkerCommand::SetChatHistory:
             strlcpy(message,
-                    result.chat_history_enabled ? "AIChats history enabled"
-                                                : "AIChats history disabled",
+                    result.chat_history_enabled ? "已开启聊天记录"
+                                                : "已关闭聊天记录",
                     sizeof(message));
             break;
         }

@@ -34,7 +34,7 @@ LV_IMG_DECLARE(img_app_gallery);
 
 namespace {
 
-constexpr char APP_NAME[] = "Gallery";
+constexpr char APP_NAME[] = "相册";
 constexpr char PHOTO_DIRECTORY[] = STORAGE_SERVICE_MOUNT_POINT "/pictures";
 constexpr char PHOTO_DIRECTORY_COMPAT[] = STORAGE_SERVICE_MOUNT_POINT "/Pictures";
 constexpr char PHOTO_DIRECTORY_LEGACY[] = STORAGE_SERVICE_MOUNT_POINT "/photos";
@@ -62,22 +62,22 @@ const char *jpegErrorName(jpeg_error_t error)
 {
     switch (error) {
     case JPEG_ERR_OK:
-        return "OK";
+        return "正常";
     case JPEG_ERR_NO_MEM:
-        return "out of memory";
+        return "内存不足";
     case JPEG_ERR_NO_MORE_DATA:
-        return "truncated data";
+        return "数据不完整";
     case JPEG_ERR_INVALID_PARAM:
-        return "invalid parameters";
+        return "参数无效";
     case JPEG_ERR_BAD_DATA:
-        return "damaged data";
+        return "数据损坏";
     case JPEG_ERR_UNSUPPORT_FMT:
-        return "unsupported format";
+        return "格式不支持";
     case JPEG_ERR_UNSUPPORT_STD:
-        return "not baseline JPEG";
+        return "非基线 JPEG";
     case JPEG_ERR_FAIL:
     default:
-        return "decoder failure";
+        return "解码器故障";
     }
 }
 
@@ -223,13 +223,13 @@ bool Gallery::run()
     _caption_shown_tick = _last_slide_tick;
 
     createUi();
-    setSessionState(SessionState::Mounting, "Mounting SD card...");
-    showStatus("Mounting SD card...", true, true);
+    setSessionState(SessionState::Mounting, "正在挂载存储卡...");
+    showStatus("正在挂载存储卡...", true, true);
 
     if (!startWorker()) {
         setSessionState(
             SessionState::Error,
-            "Gallery worker could not start\nNot enough system memory"
+            "内存不足，无法启动相册"
         );
     }
 
@@ -355,7 +355,7 @@ void Gallery::workerLoop()
         std::snprintf(
             message,
             sizeof(message),
-            "No SD card available\nInsert a card and reopen Gallery\n%s",
+            "存储卡不可用\n请插卡后重新打开相册\n%s",
             esp_err_to_name(acquire_result)
         );
         setSessionState(SessionState::NoCard, message);
@@ -379,16 +379,16 @@ void Gallery::workerLoop()
         ));
     }
     if (_photos == nullptr) {
-        setSessionState(SessionState::Error, "Not enough memory to build photo list");
+        setSessionState(SessionState::Error, "内存不足，无法创建相片列表");
         goto worker_exit;
     }
 
-    setSessionState(SessionState::Scanning, "Scanning /sdcard/pictures...");
+    setSessionState(SessionState::Scanning, "正在扫描 /sdcard/pictures...");
     {
         bool directory_found = false;
         bool primary_directory_found = false;
         if (!scanPhotoDirectory(PHOTO_DIRECTORY, primary_directory_found)) {
-            setSessionState(SessionState::Error, "SD card read error while scanning pictures");
+            setSessionState(SessionState::Error, "扫描图片时读取存储卡失败");
             goto worker_exit;
         }
         directory_found = primary_directory_found;
@@ -399,7 +399,7 @@ void Gallery::workerLoop()
         if (_photo_count == 0 && !primary_directory_found) {
             bool compatibility_directory_found = false;
             if (!scanPhotoDirectory(PHOTO_DIRECTORY_COMPAT, compatibility_directory_found)) {
-                setSessionState(SessionState::Error, "SD card read error while scanning Pictures");
+                setSessionState(SessionState::Error, "扫描图片时读取存储卡失败");
                 goto worker_exit;
             }
             directory_found = compatibility_directory_found;
@@ -408,7 +408,7 @@ void Gallery::workerLoop()
         if (_photo_count == 0) {
             bool legacy_directory_found = false;
             if (!scanPhotoDirectory(PHOTO_DIRECTORY_LEGACY, legacy_directory_found)) {
-                setSessionState(SessionState::Error, "SD card read error while scanning photos");
+                setSessionState(SessionState::Error, "扫描图片时读取存储卡失败");
                 goto worker_exit;
             }
             directory_found = directory_found || legacy_directory_found;
@@ -416,7 +416,7 @@ void Gallery::workerLoop()
                 bool legacy_compatibility_directory_found = false;
                 if (!scanPhotoDirectory(PHOTO_DIRECTORY_LEGACY_COMPAT,
                                         legacy_compatibility_directory_found)) {
-                    setSessionState(SessionState::Error, "SD card read error while scanning Photos");
+                    setSessionState(SessionState::Error, "扫描图片时读取存储卡失败");
                     goto worker_exit;
                 }
                 directory_found = directory_found || legacy_compatibility_directory_found;
@@ -431,17 +431,17 @@ void Gallery::workerLoop()
             if (!directory_found) {
                 setSessionState(
                     SessionState::Empty,
-                    "Photo folder not found\nCreate /sdcard/pictures and add\nbaseline JPEG or PNG files"
+                    "未找到相册目录\n请在 /sdcard/pictures 中添加\n基线 JPEG 或 PNG 图片"
                 );
             } else if (_skipped_count != 0) {
                 setSessionState(
                     SessionState::Empty,
-                    "No compatible photos\nUse baseline JPEG or PNG files\nunder 4 MB each"
+                    "没有兼容的图片\n请使用小于 4 MB 的\n基线 JPEG 或 PNG 图片"
                 );
             } else {
                 setSessionState(
                     SessionState::Empty,
-                    "No photos found\nCopy baseline JPEG or PNG files to\n/sdcard/pictures"
+                    "未找到图片\n请将基线 JPEG 或 PNG 图片复制到\n/sdcard/pictures"
                 );
             }
             goto worker_exit;
@@ -454,9 +454,8 @@ void Gallery::workerLoop()
         std::snprintf(
             ready_message,
             sizeof(ready_message),
-            "%u photo%s ready",
-            static_cast<unsigned>(_photo_count),
-            _photo_count == 1 ? "" : "s"
+            "共 %u 张图片",
+            static_cast<unsigned>(_photo_count)
         );
         setSessionState(SessionState::Ready, ready_message);
     }
@@ -738,16 +737,16 @@ void Gallery::decodePng(FILE *file, const PhotoInfo &photo, DecodedFrame &frame)
         16, frame.data_size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT
     ));
     if (!info || !row || !output) {
-        std::snprintf(frame.message, sizeof(frame.message), "Not enough memory for this PNG");
+        std::snprintf(frame.message, sizeof(frame.message), "内存不足，无法加载 PNG");
     } else if (setjmp(png_jmpbuf(png))) {
-        std::snprintf(frame.message, sizeof(frame.message), "Cannot read this PNG");
+        std::snprintf(frame.message, sizeof(frame.message), "无法读取 PNG");
     } else {
         png_init_io(png, file);
         png_set_user_limits(png, PNG_MAX_SIDE, PNG_MAX_SIDE);
         png_set_keep_unknown_chunks(png, PNG_HANDLE_CHUNK_NEVER, nullptr, -1);
         png_read_info(png, info);
         if (png_get_image_width(png, info) != width || png_get_image_height(png, info) != height) {
-            png_error(png, "PNG dimensions changed");
+            png_error(png, "PNG 尺寸已变更");
         }
         png_set_expand(png);
         png_set_strip_16(png);
@@ -756,7 +755,7 @@ void Gallery::decodePng(FILE *file, const PhotoInfo &photo, DecodedFrame &frame)
         const int passes = png_set_interlace_handling(png);
         png_read_update_info(png, info);
         if (png_get_rowbytes(png, info) != width * 4) {
-            png_error(png, "Unexpected PNG row format");
+            png_error(png, "PNG 行格式异常");
         }
 
         for (int pass = 0; pass < passes; ++pass) {
@@ -805,19 +804,19 @@ Gallery::DecodedFrame *Gallery::decodePhoto(uint8_t index, uint32_t request_toke
 {
     DecodedFrame *frame = allocateFrame(index, request_token);
     if (frame == nullptr) {
-        setSessionState(SessionState::Error, "Not enough memory for photo decoder state");
+        setSessionState(SessionState::Error, "内存不足，无法启动解码器");
         return nullptr;
     }
 
     if (index >= _photo_count || _photos == nullptr) {
-        std::snprintf(frame->message, sizeof(frame->message), "Photo index is no longer valid");
+        std::snprintf(frame->message, sizeof(frame->message), "图片索引已失效");
         return frame;
     }
 
     const PhotoInfo photo = _photos[index];
     FILE *file = std::fopen(photo.path, "rb");
     if (file == nullptr) {
-        std::snprintf(frame->message, sizeof(frame->message), "Cannot open this photo\nCheck the SD card");
+        std::snprintf(frame->message, sizeof(frame->message), "无法打开图片\n请检查存储卡");
         return frame;
     }
 
@@ -833,7 +832,7 @@ Gallery::DecodedFrame *Gallery::decodePhoto(uint8_t index, uint32_t request_toke
         std::snprintf(
             frame->message,
             sizeof(frame->message),
-            "Not enough PSRAM to load this photo\nTry a JPG under %u KB",
+            "外部内存不足\n请使用小于 %u KB 的 JPG",
             static_cast<unsigned>(INTERNAL_FALLBACK_LIMIT / 1024)
         );
         return frame;
@@ -860,7 +859,7 @@ Gallery::DecodedFrame *Gallery::decodePhoto(uint8_t index, uint32_t request_toke
     }
     if (bytes_read != photo.file_size) {
         heap_caps_free(input);
-        std::snprintf(frame->message, sizeof(frame->message), "Photo read failed or card was removed");
+        std::snprintf(frame->message, sizeof(frame->message), "图片读取失败或存储卡已移除");
         return frame;
     }
 
@@ -893,7 +892,7 @@ Gallery::DecodedFrame *Gallery::decodePhoto(uint8_t index, uint32_t request_toke
         std::snprintf(
             frame->message,
             sizeof(frame->message),
-            "JPEG decoder setup failed\n%s",
+            "JPEG 解码器初始化失败\n%s",
             jpegErrorName(jpeg_result)
         );
         return frame;
@@ -923,8 +922,8 @@ Gallery::DecodedFrame *Gallery::decodePhoto(uint8_t index, uint32_t request_toke
         std::snprintf(
             frame->message,
             sizeof(frame->message),
-            "Photo cannot be decoded safely\n%s",
-            jpeg_result == JPEG_ERR_OK ? "decoded image is too large" : jpegErrorName(jpeg_result)
+            "无法安全解码图片\n%s",
+            jpeg_result == JPEG_ERR_OK ? "解码后图片过大" : jpegErrorName(jpeg_result)
         );
         return frame;
     }
@@ -936,7 +935,7 @@ Gallery::DecodedFrame *Gallery::decodePhoto(uint8_t index, uint32_t request_toke
     if (output == nullptr) {
         (void)jpeg_dec_close(decoder);
         heap_caps_free(input);
-        std::snprintf(frame->message, sizeof(frame->message), "Not enough memory for decoded photo");
+        std::snprintf(frame->message, sizeof(frame->message), "内存不足，无法解码图片");
         return frame;
     }
 
@@ -956,7 +955,7 @@ Gallery::DecodedFrame *Gallery::decodePhoto(uint8_t index, uint32_t request_toke
         std::snprintf(
             frame->message,
             sizeof(frame->message),
-            "JPEG decode failed\n%s",
+            "JPEG 解码失败\n%s",
             jpegErrorName(jpeg_result)
         );
         return frame;
@@ -1012,7 +1011,7 @@ void Gallery::createUi()
 
     _status_label = lv_label_create(_root);
     lv_obj_set_width(_status_label, visual_width - 40);
-    lv_obj_set_style_text_font(_status_label, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_set_style_text_font(_status_label, app_font_text_20(), LV_PART_MAIN);
     lv_label_set_long_mode(_status_label, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_align(_status_label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
     lv_obj_set_style_text_color(_status_label, lv_color_hex(0xe8eef8), LV_PART_MAIN);
@@ -1042,6 +1041,9 @@ void Gallery::createUi()
 
     app_fonts_acquire();
     _caption_label = lv_label_create(_root);
+    const lv_font_t *caption_font = app_font_text_20();
+    lv_obj_set_style_text_font(_caption_label, caption_font, LV_PART_MAIN);
+    lv_obj_set_height(_caption_label, lv_font_get_line_height(caption_font) + 16);
     lv_obj_set_width(_caption_label, LV_SIZE_CONTENT);
     lv_obj_set_style_max_width(_caption_label, visual_width - 40, LV_PART_MAIN);
     lv_label_set_long_mode(_caption_label, LV_LABEL_LONG_DOT);
@@ -1213,7 +1215,7 @@ void Gallery::applyFrame(DecodedFrame *frame)
     if (frame->pixels == nullptr || frame->width == 0 || frame->height == 0) {
         clearCurrentFrame();
         showStatus(
-            frame->message[0] != '\0' ? frame->message : "Photo decode failed",
+            frame->message[0] != '\0' ? frame->message : "图片解码失败",
             false,
             false
         );
@@ -1287,7 +1289,7 @@ void Gallery::requestPhoto(size_t index)
 
     lv_obj_clear_flag(_spinner, LV_OBJ_FLAG_HIDDEN);
     if (_image == nullptr) {
-        lv_label_set_text(_status_label, "Loading photo...");
+        lv_label_set_text(_status_label, "正在加载图片...");
         lv_obj_clear_flag(_status_label, LV_OBJ_FLAG_HIDDEN);
     }
     updateCaption(index);
@@ -1297,7 +1299,7 @@ void Gallery::requestPhoto(size_t index)
         (void)xSemaphoreGive(_worker_signal);
     } else {
         _loading = false;
-        showStatus("Gallery worker is not available", false, true);
+        showStatus("相册服务不可用", false, true);
     }
 }
 
@@ -1354,10 +1356,6 @@ void Gallery::updateCaption(size_t index)
     const char *name = std::strrchr(_photos[index].path, '/');
     name = name != nullptr ? name + 1 : _photos[index].path;
     // Keep UTF-8 intact. LVGL shortens the caption at a glyph boundary.
-    const bool ascii = std::all_of(name, name + std::strlen(name), [](unsigned char c) { return c < 128; });
-    const lv_font_t *font = ascii ? &lv_font_montserrat_20 : app_font_text_20();
-    lv_obj_set_style_text_font(_caption_label, font, LV_PART_MAIN);
-    lv_obj_set_height(_caption_label, lv_font_get_line_height(font) + 16);
     lv_label_set_text(_caption_label, name);
     lv_obj_clear_flag(_caption_label, LV_OBJ_FLAG_HIDDEN);
     if (_counter_label != nullptr) {
@@ -1380,7 +1378,7 @@ void Gallery::updateSlideshowIcon()
 
     lv_label_set_text(
         _caption_label,
-        _slideshow_enabled ? "Slideshow on" : "Slideshow off"
+        _slideshow_enabled ? "已开启幻灯片" : "已关闭幻灯片"
     );
     lv_obj_clear_flag(_caption_label, LV_OBJ_FLAG_HIDDEN);
     _caption_shown_tick = lv_tick_get();

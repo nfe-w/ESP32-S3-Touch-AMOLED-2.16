@@ -2,7 +2,7 @@ idf_component_register(
     SRCS "usb_storage.c" "usb_msc.c"
     INCLUDE_DIRS "include"
     PRIV_INCLUDE_DIRS "."
-    PRIV_REQUIRES storage_service esp_board_manager esp_driver_sdmmc sdmmc
+    PRIV_REQUIRES app_fonts storage_service esp_board_manager esp_driver_sdmmc sdmmc
                   esp_hal_usb esp_hw_support esp_lvgl_adapter tinyusb
 )
 

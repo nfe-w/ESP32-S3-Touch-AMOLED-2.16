@@ -23,7 +23,7 @@
 #include "app_fonts.h"
 #include "Reader.hpp"
 
-#define APP_NAME "Reader"
+#define APP_NAME "阅读"
 
 LV_IMG_DECLARE(img_app_reader);
 
@@ -345,7 +345,7 @@ void Reader::buildUi(void)
     lv_obj_add_flag(_message, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_event_cb(_message, message_event_cb, LV_EVENT_CLICKED, this);
     _message_icon = create_label(_message, &lv_font_montserrat_44, ACCENT_COLOR);
-    _message_title = create_label(_message, &lv_font_montserrat_22, 0xFFFFFF);
+    _message_title = create_label(_message, app_font_text_20(), 0xFFFFFF);
     _message_hint = create_label(_message, app_font_text_20(), HINT_COLOR);
     lv_obj_set_width(_message_hint, CONTENT_WIDTH - 32);
     lv_label_set_long_mode(_message_hint, LV_LABEL_LONG_MODE_WRAP);
@@ -369,8 +369,8 @@ void Reader::buildShelf(void)
     lv_obj_set_style_pad_row(_shelf, 12, LV_PART_MAIN);
     lv_obj_add_flag(_shelf, LV_OBJ_FLAG_HIDDEN);
 
-    lv_obj_t *header = create_label(_shelf, &lv_font_montserrat_28, 0xFFFFFF);
-    lv_label_set_text(header, "Books");
+    lv_obj_t *header = create_label(_shelf, app_font_text_20(), 0xFFFFFF);
+    lv_label_set_text(header, "书架");
     lv_obj_set_width(header, CONTENT_WIDTH);
     lv_obj_set_style_margin_bottom(header, 6, LV_PART_MAIN);
 }
@@ -399,8 +399,8 @@ void Reader::buildReading(void)
     lv_obj_t *prev = create_label(_reading, &lv_font_montserrat_18, HINT_COLOR);
     lv_label_set_text(prev, LV_SYMBOL_LEFT);
     lv_obj_align(prev, LV_ALIGN_BOTTOM_LEFT, TEXT_MARGIN + 12, -24);
-    lv_obj_t *menu = create_label(_reading, &lv_font_montserrat_18, HINT_COLOR);
-    lv_label_set_text(menu, LV_SYMBOL_BARS "  Menu");
+    lv_obj_t *menu = create_label(_reading, app_font_text_20(), HINT_COLOR);
+    lv_label_set_text(menu, LV_SYMBOL_BARS "  菜单");
     lv_obj_align(menu, LV_ALIGN_BOTTOM_MID, 0, -24);
     lv_obj_t *next = create_label(_reading, &lv_font_montserrat_18, HINT_COLOR);
     lv_label_set_text(next, LV_SYMBOL_RIGHT);
@@ -470,13 +470,13 @@ void Reader::buildMenu(void)
     lv_obj_set_style_pad_column(actions, 16, LV_PART_MAIN);
     lv_obj_t *shelf = create_button(actions, 156, 52);
     lv_obj_add_event_cb(shelf, shelf_button_cb, LV_EVENT_CLICKED, this);
-    lv_obj_t *label = create_label(shelf, &lv_font_montserrat_18, 0xFFFFFF);
-    lv_label_set_text(label, LV_SYMBOL_LIST "  Bookshelf");
+    lv_obj_t *label = create_label(shelf, app_font_text_20(), 0xFFFFFF);
+    lv_label_set_text(label, LV_SYMBOL_LIST "  书架");
     lv_obj_center(label);
     lv_obj_t *done = create_button(actions, 156, 52);
     lv_obj_add_event_cb(done, menu_event_cb, LV_EVENT_CLICKED, this);
-    label = create_label(done, &lv_font_montserrat_18, 0xFFFFFF);
-    lv_label_set_text(label, LV_SYMBOL_OK "  Read");
+    label = create_label(done, app_font_text_20(), 0xFFFFFF);
+    lv_label_set_text(label, LV_SYMBOL_OK "  阅读");
     lv_obj_center(label);
 }
 
@@ -637,10 +637,10 @@ void Reader::showCardState(void)
     lv_obj_add_flag(_shelf, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(_reading, LV_OBJ_FLAG_HIDDEN);
     if (_storage_lease.active) {
-        showMessage(LV_SYMBOL_SD_CARD, "Card unreadable", "Check the microSD card and reopen Reader.");
+        showMessage(LV_SYMBOL_SD_CARD, "无法读取存储卡", "请检查存储卡后重新打开阅读器");
     } else {
-        showMessage(LV_SYMBOL_SD_CARD, "microSD unavailable",
-                    "Insert a FAT32 card with TXT files in the books folder. Tap here to retry.");
+        showMessage(LV_SYMBOL_SD_CARD, "存储卡不可用",
+                    "请插入 FAT32 存储卡，将 TXT 文件放入 books 目录，点此重试");
         lv_obj_add_flag(_message, LV_OBJ_FLAG_CLICKABLE);
     }
 }
@@ -720,7 +720,7 @@ void Reader::showShelf(void)
     }
     if (_books.empty()) {
         lv_obj_add_flag(_shelf, LV_OBJ_FLAG_HIDDEN);
-        showMessage(LV_SYMBOL_FILE, "No books", "Copy TXT files to the books folder on the microSD card.");
+        showMessage(LV_SYMBOL_FILE, "书架为空", "请将 TXT 文件复制到存储卡的 books 目录");
         return;
     }
     hideMessage();
@@ -730,9 +730,9 @@ void Reader::showShelf(void)
         const char *state;
         char percent[12];
         if (!load_position(_books[i].path, &saved)) {
-            state = "New";
+            state = "未读";
         } else if (saved.per_mille >= 1000) {
-            state = "Finished";
+            state = "已读完";
         } else {
             snprintf(percent, sizeof(percent), "%u%%", saved.per_mille / 10);
             state = percent;
@@ -783,8 +783,8 @@ bool Reader::openBook(int index)
         if (!storage_sd_is_mounted()) {
             showCardState();
         } else {
-            showNotice(LV_SYMBOL_WARNING, ret == ESP_ERR_NOT_SUPPORTED ? "Not a text file" : "Can't open this book",
-                       ret == ESP_ERR_NOT_SUPPORTED ? "Only plain TXT files can be read." : "Check the microSD card.");
+            showNotice(LV_SYMBOL_WARNING, ret == ESP_ERR_NOT_SUPPORTED ? "非文本文件" : "无法打开书籍",
+                       ret == ESP_ERR_NOT_SUPPORTED ? "仅支持 TXT 纯文本文件" : "请检查存储卡");
         }
         return false;
     }
@@ -838,7 +838,7 @@ void Reader::renderPage(void)
         }
     }
     if (_book_end <= _book_begin) {
-        showMessage(LV_SYMBOL_FILE, "Empty book", nullptr);
+        showMessage(LV_SYMBOL_FILE, "书籍内容为空", nullptr);
     } else {
         hideMessage();
     }

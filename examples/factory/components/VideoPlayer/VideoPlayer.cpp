@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include "app_fonts.h"
 #include "VideoPlayer.hpp"
 
 #include <algorithm>
@@ -79,7 +80,7 @@ VideoPlayer *VideoPlayer::requestInstance(bool use_status_bar, bool use_navigati
 }
 
 VideoPlayer::VideoPlayer(bool use_status_bar, bool use_navigation_bar)
-    : App("Video", &img_app_vedioplayer, true, use_status_bar, use_navigation_bar)
+    : App("视频", &img_app_vedioplayer, true, use_status_bar, use_navigation_bar)
 {
 }
 
@@ -150,10 +151,10 @@ bool VideoPlayer::run()
     lv_obj_align(_hero_icon, LV_ALIGN_CENTER, 0, -42);
 
     _status_label = lv_label_create(_screen);
-    lv_label_set_text(_status_label, "Mounting SD card...");
+    lv_label_set_text(_status_label, "正在挂载存储卡...");
     lv_obj_set_width(_status_label, 420);
     lv_obj_set_style_text_align(_status_label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-    lv_obj_set_style_text_font(_status_label, &lv_font_montserrat_18, LV_PART_MAIN);
+    lv_obj_set_style_text_font(_status_label, app_font_text_20(), LV_PART_MAIN);
     lv_obj_set_style_text_color(_status_label, lv_color_white(), LV_PART_MAIN);
     lv_obj_set_style_bg_color(_status_label, lv_color_hex(0x111118), LV_PART_MAIN);
     lv_obj_set_style_bg_opa(_status_label, LV_OPA_80, LV_PART_MAIN);
@@ -1106,20 +1107,20 @@ void VideoPlayer::updateUi()
     if (_status_label) {
         const char *text = nullptr;
         switch (state) {
-        case State::Mounting: text = "Mounting SD card..."; break;
-        case State::Scanning: text = "Scanning videos..."; break;
-        case State::Preparing: text = "Preparing video..."; break;
+        case State::Mounting: text = "正在挂载存储卡..."; break;
+        case State::Scanning: text = "正在扫描视频..."; break;
+        case State::Preparing: text = "正在准备视频..."; break;
         case State::Paused:
-            text = _last_error.load() == ESP_OK ? "Paused" : "Audio unavailable. Tap play to retry.";
+            text = _last_error.load() == ESP_OK ? "已暂停" : "音频不可用，点按播放重试";
             break;
         case State::Empty:
-            text = "No clips found\nCopy MJPEG MP4 or AVI to /videos";
+            text = "未找到视频\n请将 MJPEG 格式的 MP4 或 AVI 放入 /videos";
             break;
         case State::Error:
-            text = "Check SD card and video format\nUse MJPEG up to 480 x 480";
+            text = "请检查存储卡和视频格式\n请使用不超过 480 x 480 的 MJPEG";
             break;
-        case State::Stopping: text = "Closing..."; break;
-        case State::Idle: text = "Stopped"; break;
+        case State::Stopping: text = "正在关闭..."; break;
+        case State::Idle: text = "已停止"; break;
         case State::Playing: default: break;
         }
         if (text) {

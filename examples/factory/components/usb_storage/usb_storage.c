@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#include "app_fonts.h"
 #include <stdatomic.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -98,10 +99,10 @@ static esp_err_t show_screen(void)
     lv_obj_t *screen = lv_screen_active();
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_bg_color(screen, lv_color_hex(0x080D13), 0);
-    label(screen, &lv_font_montserrat_22, 0x54D9C0, 54, LV_SYMBOL_USB "   USB STORAGE");
-    s_status = label(screen, &lv_font_montserrat_30, 0xFFFFFF, 138, "Checking microSD...");
-    s_hint = label(screen, &lv_font_montserrat_20, 0xB5C7D3, 216,
-                   "Eject the drive on your computer\nbefore returning to the desktop.");
+    label(screen, app_font_text_20(), 0x54D9C0, 54, LV_SYMBOL_USB "   USB 读卡器");
+    s_status = label(screen, app_font_text_20(), 0xFFFFFF, 138, "正在检查存储卡...");
+    s_hint = label(screen, app_font_text_20(), 0xB5C7D3, 216,
+                   "返回桌面前\n请先在电脑上弹出磁盘");
 
     lv_obj_t *button = lv_button_create(screen);
     lv_obj_set_size(button, 350, 68);
@@ -111,8 +112,8 @@ static esp_err_t show_screen(void)
     lv_obj_set_style_shadow_width(button, 0, 0);
     lv_obj_add_event_cb(button, exit_requested, LV_EVENT_LONG_PRESSED, NULL);
     lv_obj_t *text = lv_label_create(button);
-    lv_label_set_text(text, LV_SYMBOL_HOME "   Hold to return");
-    lv_obj_set_style_text_font(text, &lv_font_montserrat_22, 0);
+    lv_label_set_text(text, LV_SYMBOL_HOME "   长按返回");
+    lv_obj_set_style_text_font(text, app_font_text_20(), 0);
     lv_obj_center(text);
 
     lv_refr_now(NULL);
@@ -132,16 +133,16 @@ static void update_screen(const char *status, const char *hint)
 static void reader_loop(void)
 {
     static const char *const status[] = {
-        [MSC_WAITING] = "Waiting for USB",
-        [MSC_CONNECTED] = "microSD connected",
-        [MSC_EJECTED] = "Drive ejected",
-        [MSC_IO_ERROR] = "Card error",
+        [MSC_WAITING] = "等待 USB 连接",
+        [MSC_CONNECTED] = "存储卡已连接",
+        [MSC_EJECTED] = "磁盘已弹出",
+        [MSC_IO_ERROR] = "存储卡错误",
     };
     static const char *const hints[] = {
-        [MSC_WAITING] = "Connect the board to your computer\nwith a USB data cable.",
-        [MSC_CONNECTED] = "Eject the drive on your computer\nbefore returning to the desktop.",
-        [MSC_EJECTED] = "You can now return to the desktop.",
-        [MSC_IO_ERROR] = "Eject the drive on your computer.\nCheck the card before trying again.",
+        [MSC_WAITING] = "请用 USB 数据线\n将开发板连接到电脑",
+        [MSC_CONNECTED] = "返回桌面前\n请先在电脑上弹出磁盘",
+        [MSC_EJECTED] = "现在可以返回桌面",
+        [MSC_IO_ERROR] = "请先在电脑上弹出磁盘\n检查存储卡后重试",
     };
     bool confirm = false;
     bool busy = false;
@@ -166,15 +167,15 @@ static void reader_loop(void)
             // for an explicit confirmation and cancel it on any further I/O.
             confirm = idle;
             busy = !idle;
-            update_screen(idle ? "Drive safely ejected?" : "Transfer in progress",
-                          "Eject the drive on your computer,\nthen hold the button again.");
+            update_screen(idle ? "磁盘已安全弹出吗？" : "正在传输",
+                          "请先在电脑上弹出磁盘\n再长按此按钮");
         }
     }
 }
 
 static void show_failure(const char *message)
 {
-    update_screen(message, "Return to the desktop and try again.");
+    update_screen(message, "请返回桌面后重试");
     while (!atomic_load(&s_exit)) {
         vTaskDelay(pdMS_TO_TICKS(100));
     }
@@ -195,7 +196,7 @@ bool usb_storage_boot(void)
         esp_restart();
     }
     if (start_card() != ESP_OK) {
-        show_failure("microSD unavailable");
+        show_failure("存储卡不可用");
         esp_restart();
     }
     msc_set_card(&s_card);
@@ -228,7 +229,7 @@ bool usb_storage_boot(void)
     usb_serial_jtag_hal_phy_set_external(NULL, false);
     s_request = 0;
     if (!started) {
-        show_failure("USB unavailable");
+        show_failure("USB 不可用");
     }
     esp_restart();
 }

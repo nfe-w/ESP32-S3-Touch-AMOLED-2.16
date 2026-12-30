@@ -19,9 +19,9 @@ const lv_font_t *app_font_text_30(void);
 void app_fonts_acquire(void);
 
 /**
- * Release one application's font-cache reference. Font data is freed only
- * after the final owner releases it. Call from the LVGL task after deleting
- * every object that uses either returned font.
+ * Release the 30 px cache after the last application closes. The desktop
+ * keeps the 20 px font for its lifetime. Call from the LVGL task after
+ * deleting the application's views.
  */
 void app_fonts_release(void);
 

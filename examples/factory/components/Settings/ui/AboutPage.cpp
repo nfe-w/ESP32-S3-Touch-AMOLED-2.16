@@ -1,3 +1,4 @@
+#include "app_fonts.h"
 #include "AboutPage.hpp"
 #include "SettingsUI.hpp"
 #include <cstdio>
@@ -27,7 +28,7 @@ namespace esp_brookesia::apps
     }
 
     AboutPage::AboutPage(bool use_status_bar, bool use_navigation_bar)
-        : App("About", nullptr, true, use_status_bar, use_navigation_bar),
+        : App("关于", nullptr, true, use_status_bar, use_navigation_bar),
           page_root(nullptr), label(nullptr), list1(nullptr)
     {
     }
@@ -42,7 +43,7 @@ namespace esp_brookesia::apps
         lv_obj_clean(lv_scr_act());
 
         page_root = settings_ui::create_page(lv_scr_act());
-        settings_ui::create_header(page_root, "About", [](lv_event_t *e) {
+        settings_ui::create_header(page_root, "关于", [](lv_event_t *e) {
             (void)e;
             lv_async_call([](void *param) {
                 (void)param;
@@ -58,7 +59,7 @@ namespace esp_brookesia::apps
         // onto a second line without clipping the value or covering the next row.
         lv_style_set_height(&style_list_btn, LV_SIZE_CONTENT);
         lv_style_set_pad_ver(&style_list_btn, 8);
-        lv_style_set_text_font(&style_list_btn, &lv_font_montserrat_20);
+        lv_style_set_text_font(&style_list_btn, app_font_text_20());
         auto add_detail = [this](const char *name, const char *value, const void *icon = nullptr) {
             lv_obj_t *row = lv_list_add_button(list1, icon, nullptr);
             lv_obj_add_style(row, &style_list_btn, LV_PART_MAIN);
@@ -78,16 +79,16 @@ namespace esp_brookesia::apps
 
         add_detail(nullptr, "Waveshare\nESP32-S3-Touch-AMOLED-2.16", &logo);
         const esp_app_desc_t *app = esp_app_get_description();
-        add_detail("Firmware", app->version);
+        add_detail("固件版本", app->version);
         if (app->date[0] != '\0') {
-            add_detail("Built", app->date);
+            add_detail("编译时间", app->date);
         }
 
         esp_chip_info_t chip = {};
         esp_chip_info(&chip);
         char text[48];
         std::snprintf(text, sizeof(text), "ESP32-S3 v%d.%d", chip.revision / 100, chip.revision % 100);
-        add_detail("Chip", text);
+        add_detail("芯片", text);
 
         uint32_t flash_bytes = 0;
         char flash[16] = "--";
@@ -95,9 +96,9 @@ namespace esp_brookesia::apps
             std::snprintf(flash, sizeof(flash), "%u MB", static_cast<unsigned>(flash_bytes >> 20));
         }
         std::snprintf(text, sizeof(text), "%s / %u MB", flash, static_cast<unsigned>(esp_psram_get_size() >> 20));
-        add_detail("Flash / PSRAM", text);
+        add_detail("闪存 / PSRAM", text);
         add_detail("ESP-IDF", app->idf_ver);
-        add_detail("Interface", "ESP-Brookesia");
+        add_detail("界面框架", "ESP-Brookesia");
         return true;
     }
 

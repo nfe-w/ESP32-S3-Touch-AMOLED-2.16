@@ -3,6 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
+#include "app_fonts.h"
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -21,7 +22,7 @@
 #include "motion_gfx.hpp"
 #include "Motion.hpp"
 
-#define APP_NAME "Motion"
+#define APP_NAME "体感"
 
 LV_IMG_DECLARE(img_app_motion);
 
@@ -36,7 +37,7 @@ static constexpr float CY = Motion::SCREEN / 2.0f;
 // The horizon redraws its whole dial. Small sprite updates can run faster.
 static constexpr uint32_t FRAME_MS = 30;
 static constexpr uint32_t DIAL_FRAME_MS = 40;
-static constexpr const char *PAGE_NAMES[] = {"Level", "Horizon", "Star Roll", "Sensors"};
+static constexpr const char *PAGE_NAMES[] = {"水平仪", "地平仪", "滚球摘星", "传感器"};
 static constexpr const char *NVS_NAMESPACE = "motion";
 // v3 applies the corrected screen axes to every instrument. Convert an old
 // calibration when loading it, and preserve the v2 blob for older firmware.
@@ -446,7 +447,7 @@ bool Motion::buildUi()
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
 
     _pixels = static_cast<uint16_t *>(heap_caps_calloc(SCREEN * SCREEN, sizeof(uint16_t), MALLOC_CAP_SPIRAM));
-    ESP_UTILS_CHECK_NULL_RETURN(_pixels, false, "No memory for the canvas");
+    ESP_UTILS_CHECK_NULL_RETURN(_pixels, false, "画布内存不足");
     _canvas = lv_canvas_create(screen);
     lv_obj_set_size(_canvas, SCREEN, SCREEN);
     lv_obj_center(_canvas);
@@ -477,8 +478,8 @@ void Motion::createLabels(lv_obj_t *screen)
         const float r = LEVEL_RANGE * (1 - std::exp(-deg / LEVEL_SOFTNESS));
         lv_obj_set_pos(mark, static_cast<int>(CX + r + 4), static_cast<int>(CY - 19));
     }
-    _level_state = make_label(level, &lv_font_montserrat_18, 0x4BE38A);
-    lv_label_set_text(_level_state, "LEVEL");
+    _level_state = make_label(level, app_font_text_20(), 0x4BE38A);
+    lv_label_set_text(_level_state, "水平");
     lv_obj_align(_level_state, LV_ALIGN_CENTER, 0, 110);
     _level_angle = make_label(level, &lv_font_montserrat_44, 0xFFFFFF);
     lv_obj_align(_level_angle, LV_ALIGN_CENTER, 0, 148);
@@ -487,11 +488,11 @@ void Motion::createLabels(lv_obj_t *screen)
 
     // Horizon: pitch and roll at the sides, numbers on the pitch ladder
     lv_obj_t *horizon = _page_labels[PAGE_HORIZON];
-    _pitch = make_label(horizon, &lv_font_montserrat_16, 0xFFFFFF);
+    _pitch = make_label(horizon, app_font_text_20(), 0xFFFFFF);
     make_pill(_pitch);
     lv_obj_set_style_text_align(_pitch, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
     lv_obj_align(_pitch, LV_ALIGN_CENTER, -118, 96);
-    _roll = make_label(horizon, &lv_font_montserrat_16, 0xFFFFFF);
+    _roll = make_label(horizon, app_font_text_20(), 0xFFFFFF);
     make_pill(_roll);
     lv_obj_set_style_text_align(_roll, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
     lv_obj_align(_roll, LV_ALIGN_CENTER, 118, 96);
@@ -505,20 +506,20 @@ void Motion::createLabels(lv_obj_t *screen)
     }
 
     lv_obj_t *marble = _page_labels[PAGE_MARBLE];
-    auto *name = make_label(marble, &lv_font_montserrat_26, 0xF3F4FF);
-    lv_label_set_text(name, "Star Roll");
+    auto *name = make_label(marble, app_font_text_20(), 0xF3F4FF);
+    lv_label_set_text(name, "滚球摘星");
     lv_obj_align(name, LV_ALIGN_TOP_LEFT, 28, 24);
     _score = make_label(marble, &lv_font_montserrat_26, 0xFFDA65);
     lv_obj_align(_score, LV_ALIGN_TOP_RIGHT, -28, 24);
-    auto *hint = make_label(marble, &lv_font_montserrat_16, 0xADAFCD);
-    lv_label_set_text(hint, "Tilt to collect    •    Tap to center    •    Hold to reset");
+    auto *hint = make_label(marble, app_font_text_20(), 0xADAFCD);
+    lv_label_set_text(hint, "倾斜摘星  点按回中  长按重置");
     lv_obj_align(hint, LV_ALIGN_TOP_MID, 0, 413);
 
     // Sensors: values over each panel, a footer with the total and the temperature
     lv_obj_t *sensors = _page_labels[PAGE_SENSORS];
-    static constexpr const char *PANEL_NAMES[2] = {"ACCEL  g", "GYRO  °/s"};
+    static constexpr const char *PANEL_NAMES[2] = {"加速度 g", "角速度 °/s"};
     for (int p = 0; p < 2; p++) {
-        lv_obj_t *name = make_label(sensors, &lv_font_montserrat_14, 0x6A7A8C);
+        lv_obj_t *name = make_label(sensors, app_font_text_20(), 0x6A7A8C);
         lv_label_set_text(name, PANEL_NAMES[p]);
         lv_obj_set_pos(name, PANEL_LEFT + 12, PANEL_TOP[p] + 6);
         for (int a = 0; a < 3; a++) {
@@ -533,17 +534,17 @@ void Motion::createLabels(lv_obj_t *screen)
     _footer = make_label(sensors, &lv_font_montserrat_16, COLOR_HINT);
     lv_obj_align(_footer, LV_ALIGN_TOP_MID, 0, PANEL_TOP[1] + PANEL_HEIGHT + 12);
 
-    _no_sensor = make_label(screen, &lv_font_montserrat_20, COLOR_HINT);
-    lv_label_set_text(_no_sensor, "Motion sensor not found");
+    _no_sensor = make_label(screen, app_font_text_20(), COLOR_HINT);
+    lv_label_set_text(_no_sensor, "未找到运动传感器");
     lv_obj_center(_no_sensor);
     lv_obj_add_flag(_no_sensor, LV_OBJ_FLAG_HIDDEN);
 
-    _toast = make_label(screen, &lv_font_montserrat_20, 0xFFFFFF);
+    _toast = make_label(screen, app_font_text_20(), 0xFFFFFF);
     make_pill(_toast);
     lv_obj_align(_toast, LV_ALIGN_TOP_MID, 0, 96);
     lv_obj_set_style_opa(_toast, LV_OPA_TRANSP, LV_PART_MAIN);
 
-    _title = make_label(screen, &lv_font_montserrat_24, 0xFFFFFF);
+    _title = make_label(screen, app_font_text_20(), 0xFFFFFF);
     make_pill(_title);
     lv_obj_align(_title, LV_ALIGN_TOP_MID, 0, 20);
 }
@@ -1210,8 +1211,8 @@ void Motion::drawHorizon(const float up[3])
         *p = blend(*p, _overlay_color[i], _overlay_alpha[i]);
     }
 
-    set_reading(_pitch, "PITCH\n%+.0f°", pitch);
-    set_reading(_roll, "ROLL\n%+.0f°", roll * RAD_TO_DEG);
+    set_reading(_pitch, "俯仰\n%+.0f°", pitch);
+    set_reading(_roll, "横滚\n%+.0f°", roll * RAD_TO_DEG);
     // Five strips follow the curved dial and leave the black corners alone.
     for (int i = -2; i <= 2; ++i) {
         constexpr int height = 88;
@@ -1431,11 +1432,11 @@ void Motion::canvas_event_cb(lv_event_t *e)
     motion_sample_t sample;
     if (code == LV_EVENT_SHORT_CLICKED && app->readSensor(&sample) == ESP_OK) {
         app->setZero(sample.up);
-        app->showToast("Level set here");
+        app->showToast("已校准水平");
     } else if (code == LV_EVENT_LONG_PRESSED) {
         static const float FLAT[3] = {0, 0, 1};
         app->setZero(FLAT);
-        app->showToast("Level reset");
+        app->showToast("已重置水平");
     } else {
         return;
     }

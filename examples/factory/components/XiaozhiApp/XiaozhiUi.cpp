@@ -327,11 +327,11 @@ bool XiaozhiUi::create(
     setHidden(_code_label, true);
 
     auto *name = lv_label_create(_root);
-    lv_label_set_text(name, "Xiaozhi");
-    lv_obj_set_style_text_font(name, &lv_font_montserrat_22, 0);
+    lv_label_set_text(name, "小智");
+    lv_obj_set_style_text_font(name, app_font_text_20(), 0);
     lv_obj_set_pos(name, 24, 22);
     _network = lv_label_create(_root);
-    lv_obj_set_style_text_font(_network, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(_network, app_font_text_20(), 0);
     lv_obj_align_to(_network, name, LV_ALIGN_OUT_RIGHT_MID, 12, 0);
     _network_ready = true;
     setNetworkReady(false);
@@ -399,7 +399,7 @@ bool XiaozhiUi::create(
     lv_obj_set_style_shadow_width(toggle, 0, 0);
     lv_obj_set_style_pad_all(toggle, 0, 0);
     _switch_label = lv_label_create(toggle);
-    lv_obj_set_style_text_font(_switch_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(_switch_label, app_font_text_20(), 0);
     lv_obj_center(_switch_label);
     lv_obj_add_event_cb(toggle, [](lv_event_t *e) {
         static_cast<XiaozhiUi *>(lv_event_get_user_data(e))->switchStyle();
@@ -493,16 +493,16 @@ void XiaozhiUi::applyMode()
     lv_obj_set_style_bg_color(_action, lv_color_darken(tint, LV_OPA_20), LV_STATE_PRESSED);
     lv_obj_set_style_text_color(_action, lv_color_hex(NAVY), 0);
     const char *symbol = LV_SYMBOL_PLAY;
-    const char *label = "Talk";
+    const char *label = "对话";
     switch (_mode) {
-    case Mode::Offline: symbol = LV_SYMBOL_WIFI; label = "Connect Wi-Fi"; break;
-    case Mode::Busy: symbol = LV_SYMBOL_REFRESH; label = "Connecting"; break;
-    case Mode::Activation: symbol = LV_SYMBOL_VOLUME_MAX; label = "Replay code"; break;
+    case Mode::Offline: symbol = LV_SYMBOL_WIFI; label = "连接无线网"; break;
+    case Mode::Busy: symbol = LV_SYMBOL_REFRESH; label = "连接中"; break;
+    case Mode::Activation: symbol = LV_SYMBOL_VOLUME_MAX; label = "重播验证码"; break;
     case Mode::Ready: break;
     case Mode::Thinking:
-    case Mode::Listening: symbol = LV_SYMBOL_STOP; label = "Stop"; break;
-    case Mode::Speaking: symbol = LV_SYMBOL_PAUSE; label = "Interrupt"; break;
-    case Mode::Error: symbol = LV_SYMBOL_REFRESH; label = "Retry"; break;
+    case Mode::Listening: symbol = LV_SYMBOL_STOP; label = "停止"; break;
+    case Mode::Speaking: symbol = LV_SYMBOL_PAUSE; label = "打断"; break;
+    case Mode::Error: symbol = LV_SYMBOL_REFRESH; label = "重试"; break;
     }
     setLabelTextIfChanged(_action_label, label);
     setLabelTextIfChanged(_action_icon, symbol);
@@ -647,7 +647,7 @@ const char *XiaozhiUi::expression() const
 void XiaozhiUi::switchStyle()
 {
     if (_activation_visible) {
-        showToast("Finish activation first");
+        showToast("请先激活");
         return;
     }
     _cat = !_cat;
@@ -664,7 +664,7 @@ void XiaozhiUi::applyFace()
     const bool use_cat = _cat && !_activation_visible && _foreground;
     if (use_cat && (!_pixels || !emote_face_play(expression()))) {
         _cat = false;
-        showToast("Using orb");
+        showToast("已切换为光球");
     }
     const bool visible = _cat && use_cat;
     if (_cat_visible != visible) {
@@ -672,7 +672,7 @@ void XiaozhiUi::applyFace()
         _cat_visible = visible;
         renderOrb(modeColor(_mode));
     }
-    setLabelTextIfChanged(_switch_label, _cat ? LV_SYMBOL_REFRESH "  Orb" : LV_SYMBOL_REFRESH "  Cat");
+    setLabelTextIfChanged(_switch_label, _cat ? LV_SYMBOL_REFRESH "  光球" : LV_SYMBOL_REFRESH "  小猫");
     // Offline the face sleeps; while thinking it squints
     Eyes eyes = _eyes;
     if (_mode == Mode::Offline) {
