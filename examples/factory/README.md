@@ -16,7 +16,7 @@ The 480 × 480 launcher includes Music, Gallery, Video, Reader, Pomodoro, Motion
 
 | App | Controls |
 | --- | --- |
-| AIChats | Tap the character or say **Hi ESP** to talk. Tap **Cat** or **Orb**, or hold the character, to change its appearance. |
+| AIChats | Tap the character or say **你好小智** to talk. Tap **Cat** or **Orb**, or hold the character, to change its appearance. |
 | Music | Returning home releases the audio channel. Tap Play to continue the track when you return. |
 | Spectrum | Swipe between four views. Tap to freeze or resume. |
 | Motion | Swipe left twice to find Star Roll. Tilt to collect stars, tap to center the ball and hold to reset the score. |

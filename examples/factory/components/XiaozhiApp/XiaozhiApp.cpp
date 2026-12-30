@@ -672,7 +672,7 @@ void XiaozhiApp::refreshUi()
         break;
     case State::Ready:
         mode = XiaozhiUi::Mode::Ready;
-        hint = "点按对话或说 \"Hi ESP\"";
+        hint = "点按对话或说 \"你好小智\"";
         break;
     case State::Listening:
         mode = XiaozhiUi::Mode::Listening;
